@@ -13,6 +13,7 @@ const projectsRoutes = require('./routes/projects');
 const { errorHandler } = require('./utils/errorHandler');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 
 // Security headers (allow Google Fonts & local static scripts cleanly)
