@@ -1,0 +1,240 @@
+[
+  {
+    "request_id": "AF-01",
+    "title": "Tamil Nadu E-Commerce Storefront",
+    "original_request": "I need an e-commerce website where customers can buy products. Customers should be able to register using their email address. It should be modern, fast and secure. Delivery should be available across India, but initially I want to launch only in Tamil Nadu. Customers should have an easy payment option.",
+    "expected_areas_missing": ["User Roles", "Database Requirements", "Deployment Expectations", "Maintenance Expectations"],
+    "items": [
+      {
+        "request_id": "AF-01",
+        "sentence": "I need an e-commerce website where customers can buy products.",
+        "requirement_text": "Customers can browse and purchase products on an e-commerce website.",
+        "classification": "Confirmed",
+        "evidence": "I need an e-commerce website where customers can buy products.",
+        "explanation": "Explicitly requests an e-commerce web platform for customer purchases.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-01",
+        "sentence": "Customers should be able to register using their email address.",
+        "requirement_text": "Customers can register an account using an email address.",
+        "classification": "Confirmed",
+        "evidence": "Customers should be able to register using their email address.",
+        "explanation": "Explicit registration mechanism stated.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-01",
+        "sentence": "It should be modern, fast and secure.",
+        "requirement_text": "Modern, fast, and secure quality attributes lack quantitative acceptance criteria.",
+        "classification": "Unclear",
+        "evidence": "It should be modern, fast and secure.",
+        "explanation": "Contains subjective terms ('modern', 'fast', 'secure') without measurable targets.",
+        "clarification_question": "What target response time, UI reference, and security controls are required?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-01",
+        "sentence": "Customers should have an easy payment option.",
+        "requirement_text": "Payment methods and gateway selection are underspecified.",
+        "classification": "Unclear",
+        "evidence": "Customers should have an easy payment option.",
+        "explanation": "Does not specify UPI, cards, net banking, COD, or gateway provider.",
+        "clarification_question": "Which payment methods and gateway providers should customers be able to use?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-01",
+        "sentence": "Delivery should be available across India, but initially I want to launch only in Tamil Nadu.",
+        "requirement_text": "Potential Conflict between pan-India delivery scope and Tamil Nadu initial launch restriction.",
+        "classification": "Potential Conflict",
+        "evidence": "Delivery should be available across India, but initially I want to launch only in Tamil Nadu.",
+        "explanation": "Unclear whether non-Tamil Nadu addresses should be blocked at launch or enabled immediately.",
+        "clarification_question": "Should checkout restrict delivery solely to Tamil Nadu during Phase 1?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-01",
+        "sentence": null,
+        "requirement_text": "Admin roles and permissions are not specified.",
+        "classification": "Missing",
+        "evidence": "No supporting statement exists in the supplied request.",
+        "explanation": "No mention of store admin, inventory manager, or support roles.",
+        "clarification_question": "What admin roles and permissions are required to manage products and orders?",
+        "reviewer_status": "approved"
+      }
+    ]
+  },
+  {
+    "request_id": "AF-02",
+    "title": "Clinic Appointment Portal",
+    "original_request": "Patients can book appointments online and receive email reminders. Doctors should view their daily schedule. The portal must be user-friendly. Patients should book without registration, but login is required to view past bookings. We need reports, notifications, etc.",
+    "expected_areas_missing": ["Payment Requirements", "Database Requirements", "Deployment Expectations"],
+    "items": [
+      {
+        "request_id": "AF-02",
+        "sentence": "Patients can book appointments online and receive email reminders.",
+        "requirement_text": "Patients can book appointments online and receive email reminders.",
+        "classification": "Confirmed",
+        "evidence": "Patients can book appointments online and receive email reminders.",
+        "explanation": "Concrete booking and email notification capabilities.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-02",
+        "sentence": "Doctors should view their daily schedule.",
+        "requirement_text": "Doctors can view their daily appointment schedule.",
+        "classification": "Confirmed",
+        "evidence": "Doctors should view their daily schedule.",
+        "explanation": "Explicit role-specific schedule view.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-02",
+        "sentence": "The portal must be user-friendly.",
+        "requirement_text": "Usability criteria for 'user-friendly' are undefined.",
+        "classification": "Unclear",
+        "evidence": "The portal must be user-friendly.",
+        "explanation": "Subjective usability claim without accessibility or workflow criteria.",
+        "clarification_question": "What accessibility standards or mobile/desktop usability goals must be met?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-02",
+        "sentence": "We need reports, notifications, etc.",
+        "requirement_text": "Open-ended feature list ('etc.') leaves scope unbounded.",
+        "classification": "Unclear",
+        "evidence": "We need reports, notifications, etc.",
+        "explanation": "Uses 'etc.' without enumerating required report types or notification channels.",
+        "clarification_question": "Which exact reports and notification channels are needed in release 1?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-02",
+        "sentence": "Patients should book without registration, but login is required to view past bookings.",
+        "requirement_text": "Potential tension between guest booking and authenticated booking history.",
+        "classification": "Potential Conflict",
+        "evidence": "Patients should book without registration, but login is required to view past bookings.",
+        "explanation": "Requires linking guest bookings to later authenticated accounts (e.g., via verified email/phone).",
+        "clarification_question": "How should guest bookings be linked if a patient later creates an account?",
+        "reviewer_status": "approved"
+      }
+    ]
+  },
+  {
+    "request_id": "AF-03",
+    "title": "Team Collaboration App (Offline vs Live Sync)",
+    "original_request": "Build a team task app that works offline without internet and supports real-time live sync across all devices. Keep it completely free for all users while charging monthly subscription fees.",
+    "expected_areas_missing": ["User Authentication", "Database Requirements", "Security Requirements", "Deployment Expectations"],
+    "items": [
+      {
+        "request_id": "AF-03",
+        "sentence": "Build a team task app that works offline without internet and supports real-time live sync across all devices.",
+        "requirement_text": "Potential architectural conflict between offline-first operation and real-time sync.",
+        "classification": "Potential Conflict",
+        "evidence": "works offline without internet",
+        "explanation": "Requires explicit offline conflict-resolution rules alongside real-time sync.",
+        "clarification_question": "Which features must work offline and how should sync conflicts be merged?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-03",
+        "sentence": "Keep it completely free for all users while charging monthly subscription fees.",
+        "requirement_text": "Potential pricing conflict between free access and monthly subscriptions.",
+        "classification": "Potential Conflict",
+        "evidence": "Keep it completely free for all users while charging monthly subscription fees.",
+        "explanation": "Contradictory monetization statements require tier boundaries.",
+        "clarification_question": "Which features are free and which require a paid subscription?",
+        "reviewer_status": "approved"
+      }
+    ]
+  },
+  {
+    "request_id": "AF-04",
+    "title": "Short Vague Request",
+    "original_request": "Need a fast and modern mobile app.",
+    "expected_areas_missing": ["Target Users", "User Authentication", "Database Requirements", "Security Requirements"],
+    "items": [
+      {
+        "request_id": "AF-04",
+        "sentence": "Need a fast and modern mobile app.",
+        "requirement_text": "Subjective speed and modern design requirements without domain functionality.",
+        "classification": "Unclear",
+        "evidence": "Need a fast and modern mobile app.",
+        "explanation": "Contains 'fast' and 'modern' without describing core purpose, OS (iOS/Android), or features.",
+        "clarification_question": "What problem does the app solve, who uses it, and which mobile OS platforms are targeted?",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-04",
+        "sentence": null,
+        "requirement_text": "Core functionality and target users are missing.",
+        "classification": "Missing",
+        "evidence": "No supporting statement exists in the supplied request.",
+        "explanation": "Short request omits all functional workflows.",
+        "clarification_question": "What are the main features users must perform in this app?",
+        "reviewer_status": "approved"
+      }
+    ]
+  },
+  {
+    "request_id": "AF-05",
+    "title": "Static Website vs Accounts Conflict",
+    "original_request": "We only want a static site with no backend or database. Users must register accounts and save their order history in an admin panel.",
+    "expected_areas_missing": ["Payment Requirements", "Deployment Expectations"],
+    "items": [
+      {
+        "request_id": "AF-05",
+        "sentence": "We only want a static site with no backend or database. Users must register accounts and save their order history in an admin panel.",
+        "requirement_text": "Potential Conflict between 'no backend/database' and persistent user accounts/admin panel.",
+        "classification": "Potential Conflict",
+        "evidence": "static site with no backend or database",
+        "explanation": "Account registration and centralized admin order history require backend storage.",
+        "clarification_question": "Are backend APIs and a database acceptable for storing accounts and orders?",
+        "reviewer_status": "approved"
+      }
+    ]
+  },
+  {
+    "request_id": "AF-06",
+    "title": "Well-Specified Inventory Export Tool",
+    "original_request": "Warehouse staff must log in with email and password. Staff can search inventory items by SKU and export stock reports as CSV files. The web app must respond within 500 ms for up to 100 concurrent users and run on AWS.",
+    "expected_areas_missing": ["Maintenance Expectations", "Payment Requirements"],
+    "items": [
+      {
+        "request_id": "AF-06",
+        "sentence": "Warehouse staff must log in with email and password.",
+        "requirement_text": "Email and password authentication for warehouse staff.",
+        "classification": "Confirmed",
+        "evidence": "Warehouse staff must log in with email and password.",
+        "explanation": "Clear user role and authentication method.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-06",
+        "sentence": "Staff can search inventory items by SKU and export stock reports as CSV files.",
+        "requirement_text": "SKU search and CSV stock report export.",
+        "classification": "Confirmed",
+        "evidence": "Staff can search inventory items by SKU and export stock reports as CSV files.",
+        "explanation": "Concrete functional requirements with exact format (CSV).",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      },
+      {
+        "request_id": "AF-06",
+        "sentence": "The web app must respond within 500 ms for up to 100 concurrent users and run on AWS.",
+        "requirement_text": "Measurable latency (500 ms), concurrency (100 users), and AWS deployment target.",
+        "classification": "Confirmed",
+        "evidence": "The web app must respond within 500 ms for up to 100 concurrent users and run on AWS.",
+        "explanation": "Quantitative performance and deployment expectations stated.",
+        "clarification_question": "",
+        "reviewer_status": "approved"
+      }
+    ]
+  }
+]

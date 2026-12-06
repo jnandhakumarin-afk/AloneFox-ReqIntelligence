@@ -1,0 +1,54 @@
+ALONE FOX – SELECTED REQUIREMENTS DATASETS
+Dataset selection and review notes
+Generated from the ZIP uploaded by the user on 2026-12-06.
+
+SELECTED FOR FURTHER STUDY
+
+1) PROMISE.csv
+- 969 rows; columns: ProjectID, RequirementText, _class_.
+- Labels: F=444, SE=125, US=85, O=77, PE=67, LF=49, A=31, MN=24, SC=22, FT=18, L=15, PO=12.
+- Useful for requirement-category / NFR taxonomy experiments.
+- This is not an ambiguity / missing-decision / conflict-labelled dataset.
+- Original source repository documents the PROMISE dataset; consult original attribution and license terms before redistribution.
+
+2) FNFC_utf8.csv
+- 7,060 rows; columns: text, class.
+- Labels: F=6030, SE=243, AU=130, P=120, A=114, PE=104, US=79, O=60, LL=52, R=49, M=37, LF=23, FT=10, SC=9.
+- 226 duplicate full rows; strongly imbalanced labels.
+- Original was Latin-1 encoded; this copy was converted to UTF-8 without intentionally changing row values.
+- Same general requirement-category classification family as PROMISE. Do not combine labels blindly; label taxonomies differ.
+- Source repo links to Hugging Face FNFC dataset. Verify source dataset license before public redistribution.
+
+3) FR_NFR_Dataset.csv
+- 6,117 rows; columns: Requirement Text, Type.
+- Type counts: FR=3964, NFR=2122, missing=31.
+- 84 duplicate full rows.
+- Useful for binary Functional vs Non-Functional classification.
+- README attributes it to Mendeley Data, DOI 10.17632/4ysx9fyzv4.1. Check the Mendeley record's license before redistribution.
+
+4) ReqEval (training.tsv and test.tsv)
+- 200 requirement statements from seven domains, annotated for pronoun/anaphora ambiguity.
+- 103 requirements are marked ambiguous in the README.
+- Columns described in README: ID, Sentence, Detected as, Disambiguated as.
+- This is the closest selected dataset to the project's ambiguity-analysis feature, but its task is specifically pronoun/anaphora ambiguity, not general vague wording or missing decisions.
+- README and CC BY 4.0 license file are included. Attribute the dataset creators when using it.
+
+REFERENCE ONLY
+- PROMISE_NFR_original_license_CC_BY_SA_3.0.arff is included as a reference copy of the PROMISE NFR dataset. It substantially duplicates PROMISE.csv, so do not count it as an independent dataset. Its header states CC BY-SA 3.0; follow that license if adapting or redistributing it.
+
+NOT SELECTED (and why)
+- Kaggle.csv: its numeric class labels are not mapped in the supplied files, and its text overlaps heavily with FNFC; avoid mixing it until label mapping is verified.
+- LLM/BERT/RoBERTa prediction CSVs: contain model predictions / generated labels, not independent ground-truth annotations. Not suitable as trusted labels.
+- medical_req_dataset.csv: README describes it as synthetic ChatGPT-generated data with model-predicted labels; keep out of core evaluation.
+- nfr.arff: duplicate/reference form of PROMISE NFR; one copy is already in Reference_only.
+- SERENE_REQ_Dataset.csv: excluded from the core pack. The uploaded repository contains conflicting size claims (README says 1,112 while included CSV has 1,200 rows), and its listed source URLs include example.com placeholders. Its provenance and claims need independent verification before use as benchmark data.
+- Model notebooks, trained pickle files, and embedding/model artefacts: not datasets needed for the Round 2 app.
+
+IMPORTANT PROJECT LIMITATION
+None of these selected datasets directly labels the app's four target states: Confirmed, Unclear, Missing, Conflict. They are useful for background, FR/NFR or NFR-category experiments, and a narrow ambiguity subtask. Create a separate manually reviewed dataset for the app's own labels. Missing decisions usually need context from the full request, so they cannot be labelled reliably from isolated requirement sentences alone.
+
+RECOMMENDED USE
+- Read ReqEval for ambiguity patterns and evaluation ideas.
+- Use PROMISE / FNFC / FR_NFR only for research comparisons or a separate requirement-type module.
+- Build a custom gold-standard test set for Confirmed / Unclear / Missing / Conflict and have examples reviewed by humans.
+- Do not claim that performance on FR/NFR datasets proves accuracy on ambiguity, conflict, or missing-decision detection.

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALONE FOX — Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div>
+            <div class="topbar-title">ALONE FOX <span aria-hidden="true">🦊</span></div>
+            <div class="topbar-subtitle">From Vague Ideas to Clear Requirements.</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="projects.html" class="btn btn-secondary btn-sm">Saved Projects</a>
+          <a href="review.html" class="btn btn-primary btn-sm">+ New Review</a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Dark Hero Section (50% Dark Design Presence) -->
+        <section class="dark-hero reveal">
+          <div class="dark-hero-inner">
+            <div>
+              <div class="hero-badge">
+                <span>Evidence-Driven Requirements Engineering</span>
+              </div>
+              <h1 class="hero-title">
+                Turn Ideas Into <span class="gradient-text">Clear Plans.</span>
+              </h1>
+              <p class="hero-desc">
+                Transform confusing project requests into structured, actionable requirements.
+                Trace every finding back to original client phrases, flag unclear assumptions,
+                surface missing decisions, and validate every item before coding begins.
+              </p>
+              <div class="hero-cta-row">
+                <a href="review.html" class="btn btn-primary">Start New Brief Review</a>
+                <a href="analysis.html" id="btn-resume-latest" class="btn btn-dark-ghost">Open Active Analysis</a>
+              </div>
+            </div>
+
+            <div class="hero-stats-panel">
+              <div class="dark-kpi">
+                <div class="dark-kpi-label">Total Projects</div>
+                <div class="dark-kpi-value" id="kpi-total-projects">0</div>
+              </div>
+              <div class="dark-kpi">
+                <div class="dark-kpi-label">Completed Reviews</div>
+                <div class="dark-kpi-value" id="kpi-completed-reviews">0</div>
+              </div>
+              <div class="dark-kpi">
+                <div class="dark-kpi-label">Clarification Qs</div>
+                <div class="dark-kpi-value" id="kpi-total-questions">0</div>
+              </div>
+              <div class="dark-kpi">
+                <div class="dark-kpi-label">Validated Findings</div>
+                <div class="dark-kpi-value" id="kpi-validated-items">0</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Light Workspace Cards -->
+        <section class="grid-3 mt-24 reveal">
+          <div class="card card-elevate" style="grid-column: span 2;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:18px;">Recent Projects</h2>
+                <p style="margin:4px 0 0;font-size:13px;color:var(--light-muted);">Stored locally in your browser (Guest Mode)</p>
+              </div>
+              <a href="projects.html" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div id="recent-projects-list"></div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:18px;margin-bottom:14px;">Quick Actions</h2>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <a href="review.html" class="btn btn-primary" style="justify-content:flex-start;">1. Paste New Client Request</a>
+              <a href="analysis.html" class="btn btn-secondary" style="justify-content:flex-start;">2. Review Evidence &amp; Validate</a>
+              <a href="brief.html" class="btn btn-secondary" style="justify-content:flex-start;">3. Edit &amp; Export Project Brief</a>
+              <a href="settings.html" class="btn btn-secondary" style="justify-content:flex-start;">4. Check AI Providers &amp; Privacy</a>
+            </div>
+
+            <div class="notice notice-info mt-16" style="font-size:12.5px;">
+              <strong>Honest Transparency:</strong> Projects are saved in browser LocalStorage. Clearing browser data removes local projects unless exported as JSON or PDF.
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-2 mt-24 reveal">
+          <div class="card">
+            <h2 style="font-size:18px;margin-bottom:14px;">How ALONE FOX Works</h2>
+            <div style="display:grid;gap:12px;">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <span class="badge badge-confirmed">1</span>
+                <div>
+                  <strong>Preserve &amp; Segment Request</strong>
+                  <div style="font-size:13px;color:var(--light-muted);">Your client's raw request stays immutable while sentences are indexed with character offsets.</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <span class="badge badge-unclear">2</span>
+                <div>
+                  <strong>Four-Way Requirement Review</strong>
+                  <div style="font-size:13px;color:var(--light-muted);">Separates Confirmed requirements, Unclear statements, Missing decisions, and Potential Conflicts.</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <span class="badge badge-missing">3</span>
+                <div>
+                  <strong>Human-in-the-Loop Validation</strong>
+                  <div style="font-size:13px;color:var(--light-muted);">Confirm, edit, or reject every AI or rule-based finding while preserving the original AI suggestion.</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <span class="badge badge-conflict">4</span>
+                <div>
+                  <strong>Structured Brief &amp; Export</strong>
+                  <div style="font-size:13px;color:var(--light-muted);">Generate a 15-section editable brief and export clean PDF or JSON reports for client sign-off.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:18px;margin-bottom:14px;">Recent Activity</h2>
+            <div id="recent-activity-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

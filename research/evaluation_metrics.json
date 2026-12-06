@@ -1,0 +1,61 @@
+{
+  "evaluated_at": "2026-12-06T04:16:45.834Z",
+  "reqeval_baseline": {
+    "benchmark": "ReqEval (Pronoun/Anaphora Ambiguity Subset)",
+    "rows_evaluated": 212,
+    "tp": 17,
+    "fp": 14,
+    "tn": 84,
+    "fn": 97,
+    "precision": 0.5484,
+    "recall": 0.1491,
+    "f1_score": 0.2345,
+    "accuracy": 0.4764,
+    "processing_time_ms": 21,
+    "note": "ReqEval specifically measures anaphora/pronoun ambiguity (NOCUOUS vs INNOCUOUS), whereas ALONE FOX ambiguity rules target lexical vagueness + opening pronouns. Reported transparently without tuning on test labels."
+  },
+  "custom_gold_set": {
+    "benchmark": "ALONE FOX Curated Gold Set (Rule-Based Local NLP)",
+    "briefs_evaluated": 6,
+    "evidence_verification_rate": 1,
+    "verified_evidence_spans": 31,
+    "total_evidence_spans": 31,
+    "duplicate_finding_rate": 0.0588,
+    "total_processing_time_ms": 11,
+    "avg_processing_time_ms": 1.83,
+    "class_metrics": {
+      "Confirmed": {
+        "tp": 7,
+        "fp": 6,
+        "fn": 0,
+        "precision": 0.5385,
+        "recall": 1,
+        "f1_score": 0.7
+      },
+      "Unclear": {
+        "tp": 5,
+        "fp": 5,
+        "fn": 0,
+        "precision": 0.5,
+        "recall": 1,
+        "f1_score": 0.6667
+      },
+      "Missing": {
+        "tp": 18,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.9474,
+        "f1_score": 0.973
+      },
+      "Potential Conflict": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.8,
+        "f1_score": 0.8889
+      }
+    }
+  }
+}

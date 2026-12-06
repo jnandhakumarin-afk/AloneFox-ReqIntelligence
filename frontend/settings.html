@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALONE FOX — Settings</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div>
+            <div class="topbar-title">Settings &amp; Transparency</div>
+            <div class="topbar-subtitle">Provider status, privacy disclosures, local storage, and preferences</div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="grid-2 reveal">
+          <section class="card">
+            <h2 style="font-size:18px;margin-bottom:14px;">Interface &amp; Default Provider</h2>
+            <div class="field">
+              <label for="setting-default-provider">Preferred Analysis Provider</label>
+              <select id="setting-default-provider" class="select">
+                <option value="gemini">Google Gemini (gemini-4-hydrogen)</option>
+                <option value="adaption">Adaption AI (gemma-4-26b-a4b-it)</option>
+                <option value="huggingface">Hugging Face Inference</option>
+                <option value="rule-based">Rule-Based Local NLP</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+              <input type="checkbox" id="setting-reduced-motion" />
+              <label for="setting-reduced-motion" style="font-size:14px;font-weight:500;">Reduce motion &amp; UI animations</label>
+            </div>
+            <button type="button" id="btn-save-settings" class="btn btn-primary btn-sm">Save Preferences</button>
+            <div id="settings-saved-msg" class="notice notice-ok mt-16" style="display:none;">Preferences updated.</div>
+          </section>
+
+          <section class="card-dark">
+            <h2 style="font-size:18px;margin-bottom:12px;">API Provider Status</h2>
+            <p style="font-size:13px;color:var(--dark-muted);margin-top:0;">
+              API credentials remain strictly on the backend server via environment variables and are never exposed to the browser.
+            </p>
+            <div id="settings-provider-list">Loading...</div>
+          </section>
+        </div>
+
+        <div class="grid-2 mt-24 reveal">
+          <section class="card">
+            <h2 style="font-size:18px;margin-bottom:12px;">Browser Storage &amp; Data Control</h2>
+            <p id="storage-summary" style="font-size:14px;color:var(--light-muted);">Calculating local storage...</p>
+            <div class="notice notice-warn mb-16" style="font-size:13px;">
+              <strong>Guest-Mode Notice:</strong> Saved projects live only in your browser's LocalStorage. Clearing browser site data permanently erases local projects unless you export JSON or PDF backups.
+            </div>
+            <button type="button" id="btn-clear-local" class="btn btn-danger btn-sm">Clear All Local Projects &amp; Activity</button>
+          </section>
+
+          <section class="card">
+            <h2 style="font-size:18px;margin-bottom:12px;">Privacy &amp; About ALONE FOX</h2>
+            <p style="font-size:13.5px;line-height:1.6;color:var(--light-muted);margin-top:0;">
+              <strong>ALONE FOX — From Vague Ideas to Clear Requirements.</strong><br/>
+              Built as a research-based, evidence-driven, human-in-the-loop requirements clarification tool.
+            </p>
+            <ul style="font-size:13px;line-height:1.65;color:var(--light-text);padding-left:18px;">
+              <li>External AI providers receive client request text only when you explicitly run an AI analysis.</li>
+              <li>Google Gemini calls set <code>store: false</code> to opt out of server-side interaction retention.</li>
+              <li>Rule-Based Local NLP performs deterministic analysis with zero external network transmission.</li>
+              <li>Reference datasets (PROMISE, FNFC, FR_NFR, ReqEval) are used solely for background research and sub-task benchmarking—not as fabricated ground truth for Missing or Conflict labels.</li>
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

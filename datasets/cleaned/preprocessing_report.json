@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-06T04:16:44.497Z",
+  "datasets": [
+    {
+      "name": "PROMISE",
+      "source_file": "PROMISE/PROMISE.csv",
+      "cleaned_file": "datasets/cleaned/PROMISE_cleaned.csv",
+      "raw_rows": 969,
+      "missing_text_dropped": 0,
+      "missing_label_dropped": 0,
+      "duplicates_dropped": 1,
+      "cleaned_rows": 968,
+      "label_counts": {
+        "PE": 66,
+        "LF": 49,
+        "US": 85,
+        "A": 31,
+        "SE": 125,
+        "F": 444,
+        "FT": 18,
+        "SC": 22,
+        "PO": 12,
+        "O": 77,
+        "L": 15,
+        "MN": 24
+      }
+    },
+    {
+      "name": "FNFC",
+      "source_file": "FNFC/FNFC_utf8.csv",
+      "cleaned_file": "datasets/cleaned/FNFC_cleaned.csv",
+      "raw_rows": 7060,
+      "missing_text_dropped": 0,
+      "missing_label_dropped": 0,
+      "duplicates_dropped": 253,
+      "cleaned_rows": 6807,
+      "label_counts": {
+        "SE": 234,
+        "F": 5826,
+        "A": 109,
+        "US": 74,
+        "PE": 99,
+        "LL": 51,
+        "P": 106,
+        "LF": 23,
+        "M": 37,
+        "FT": 10,
+        "R": 45,
+        "AU": 127,
+        "O": 58,
+        "SC": 8
+      }
+    },
+    {
+      "name": "FR_NFR",
+      "source_file": "FR_NFR/FR_NFR_Dataset.csv",
+      "cleaned_file": "datasets/cleaned/FR_NFR_cleaned.csv",
+      "raw_rows": 6117,
+      "missing_text_dropped": 0,
+      "missing_label_dropped": 31,
+      "duplicates_dropped": 125,
+      "cleaned_rows": 5961,
+      "label_counts": {
+        "NFR": 2038,
+        "FR": 3923
+      }
+    }
+  ],
+  "cross_dataset_text_overlaps": {
+    "PROMISE_vs_FNFC": 43,
+    "PROMISE_vs_FR_NFR": 198,
+    "FNFC_vs_FR_NFR": 2
+  }
+}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALONE FOX — Project Brief</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div>
+            <div class="topbar-title" id="brief-header-title">Editable Project Brief</div>
+            <div class="topbar-subtitle" id="brief-header-sub">15-section structured deliverable derived from reviewed findings</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-regenerate-brief" class="btn btn-secondary btn-sm">Sync from Review</button>
+          <button type="button" id="btn-copy-brief" class="btn btn-secondary btn-sm">Copy Brief</button>
+          <button type="button" id="btn-save-brief" class="btn btn-secondary btn-sm">Save Project</button>
+          <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Export JSON</button>
+          <button type="button" id="btn-export-pdf" class="btn btn-primary btn-sm">Export PDF</button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div id="brief-empty-state" class="card" style="display:none;text-align:center;padding:42px;">
+          <h2>No Project Selected</h2>
+          <p style="color:var(--light-muted);max-width:50ch;margin:10px auto 20px;">
+            Analyze a client request first or open a saved project to generate its structured brief.
+          </p>
+          <a href="review.html" class="btn btn-primary">Start New Review</a>
+        </div>
+
+        <div id="brief-workspace" style="display:none;">
+          <div id="brief-status-banner" class="notice notice-info mb-16"></div>
+
+          <div id="brief-sections-container"></div>
+
+          <div class="card mt-24">
+            <h3 style="font-size:16px;margin-bottom:10px;">Add Custom Section</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label for="custom-sec-title">Section Title</label>
+                <input id="custom-sec-title" class="input" placeholder="e.g., 16. Timeline & Milestones" />
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button type="button" id="btn-add-section" class="btn btn-primary" style="align-self:flex-start;">+ Add Section</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="custom-sec-content">Section Content</label>
+              <textarea id="custom-sec-content" class="textarea" style="min-height:90px;" placeholder="Enter custom section details..."></textarea>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/brief.js"></script>
+</body>
+</html>

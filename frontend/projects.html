@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALONE FOX — Projects</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div>
+            <div class="topbar-title">Saved Projects</div>
+            <div class="topbar-subtitle">Reopen, duplicate, import, or export locally stored brief reviews</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Import JSON
+            <input id="import-json-input" type="file" accept="application/json,.json" style="display:none;" />
+          </label>
+          <a href="review.html" class="btn btn-primary btn-sm">+ New Review</a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div id="projects-alert" class="notice notice-info mb-16" style="display:none;"></div>
+
+        <section class="card mb-16">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <input id="search-projects" class="input" style="max-width:360px;" type="search" placeholder="Search saved projects by name..." aria-label="Search projects" />
+            <span id="projects-count-label" style="font-size:13px;color:var(--light-muted);">0 projects</span>
+          </div>
+        </section>
+
+        <section id="projects-list-container"></section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/projects.js"></script>
+</body>
+</html>
