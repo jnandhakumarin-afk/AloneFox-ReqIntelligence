@@ -117,9 +117,9 @@ function renderBriefSections() {
           </div>
         </div>
         <textarea
-          class="textarea"
+          class="textarea ${sec.editable ? 'brief-textarea' : 'brief-textarea-readonly'}"
           data-sec-idx="${idx}"
-          style="min-height:${sec.content && sec.content.length > 260 ? '150px' : '90px'};background:${sec.editable ? '#ffffff' : '#f8fafc'};"
+          style="min-height:${sec.content && sec.content.length > 260 ? '150px' : '90px'};"
           ${sec.editable ? '' : 'readonly'}
         >${esc(sec.content)}</textarea>
       </section>`

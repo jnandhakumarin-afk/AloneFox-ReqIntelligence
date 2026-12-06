@@ -317,11 +317,11 @@ function renderConflictsList(container, items) {
         </div>
         <div class="conflict-compare">
           <div class="conflict-box">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#9f1239;margin-bottom:4px;">Statement 1</div>
+            <div class="text-conflict" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Statement 1</div>
             "${esc(c.first_statement)}"
           </div>
           <div class="conflict-box">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#9f1239;margin-bottom:4px;">Statement 2</div>
+            <div class="text-conflict" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Statement 2</div>
             "${esc(c.second_statement)}"
           </div>
         </div>
@@ -402,17 +402,17 @@ function renderCompletenessPanel(container, comp) {
     </div>
 
     <div class="grid-3">
-      <div class="card" style="padding:16px;">
-        <h3 style="font-size:14px;color:#065f46;margin-bottom:10px;">Completed (${completed.length})</h3>
-        ${completed.length ? completed.map((x) => `<div style="font-size:13px;padding:4px 0;">&check; ${esc(x)}</div>`).join('') : '<div style="font-size:13px;color:var(--light-muted);">None</div>'}
+      <div class="card-secondary" style="padding:16px;">
+        <h3 class="text-confirmed" style="font-size:14px;margin-bottom:10px;">Completed (${completed.length})</h3>
+        ${completed.length ? completed.map((x) => `<div style="font-size:13px;padding:4px 0;">&check; ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
-      <div class="card" style="padding:16px;">
-        <h3 style="font-size:14px;color:#92400e;margin-bottom:10px;">Unclear (${unclear.length})</h3>
-        ${unclear.length ? unclear.map((x) => `<div style="font-size:13px;padding:4px 0;">? ${esc(x)}</div>`).join('') : '<div style="font-size:13px;color:var(--light-muted);">None</div>'}
+      <div class="card-secondary" style="padding:16px;">
+        <h3 class="text-unclear" style="font-size:14px;margin-bottom:10px;">Unclear (${unclear.length})</h3>
+        ${unclear.length ? unclear.map((x) => `<div style="font-size:13px;padding:4px 0;">? ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
-      <div class="card" style="padding:16px;">
-        <h3 style="font-size:14px;color:#5b21b6;margin-bottom:10px;">Missing (${missing.length})</h3>
-        ${missing.length ? missing.map((x) => `<div style="font-size:13px;padding:4px 0;">&times; ${esc(x)}</div>`).join('') : '<div style="font-size:13px;color:var(--light-muted);">None</div>'}
+      <div class="card-secondary" style="padding:16px;">
+        <h3 class="text-missing" style="font-size:14px;margin-bottom:10px;">Missing (${missing.length})</h3>
+        ${missing.length ? missing.map((x) => `<div style="font-size:13px;padding:4px 0;">&times; ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
     </div>
   `;

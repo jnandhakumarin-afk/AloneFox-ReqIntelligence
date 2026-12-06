@@ -68,10 +68,10 @@ function renderRecentProjects(projects) {
       const mCount = (a.missing || []).length;
       const kCount = (a.conflicts || []).length;
       return `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--light-border);flex-wrap:wrap;">
+        <div class="project-row">
           <div>
             <div style="font-weight:700;font-size:15px;">${window.AloneFoxUI.escapeHtml(p.project_name)}</div>
-            <div style="font-size:12px;color:var(--light-muted);margin-top:3px;">
+            <div class="text-secondary" style="font-size:12px;margin-top:3px;">
               Updated ${window.AloneFoxUI.formatDate(p.updated_at)} &bull; ${window.AloneFoxUI.escapeHtml(a.mode_label || 'ALONE FOX Review')}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
@@ -110,12 +110,12 @@ function renderRecentActivity(activities) {
     .slice(0, 6)
     .map(
       (act) => `
-      <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
+      <div class="activity-row">
         <div>
           <strong>${window.AloneFoxUI.escapeHtml(act.action)}</strong>
-          <div style="color:var(--light-muted);font-size:12px;">${window.AloneFoxUI.escapeHtml(act.detail)}</div>
+          <div class="text-secondary" style="font-size:12px;">${window.AloneFoxUI.escapeHtml(act.detail)}</div>
         </div>
-        <div style="color:var(--light-muted);font-size:11.5px;white-space:nowrap;">${window.AloneFoxUI.formatDate(act.timestamp)}</div>
+        <div class="text-muted" style="font-size:11.5px;white-space:nowrap;">${window.AloneFoxUI.formatDate(act.timestamp)}</div>
       </div>`
     )
     .join('');

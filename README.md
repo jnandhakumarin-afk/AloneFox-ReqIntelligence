@@ -21,7 +21,7 @@ ALONE FOX is a full-stack, research-driven, human-in-the-loop web application th
 
 ## Tech Stack
 
-- **Frontend:** HTML5, CSS3 (50% Dark / 50% Light design system), Vanilla JavaScript
+- **Frontend:** HTML5, CSS3 (Unified Full Dark Theme — `#080B14` / `#111827` layered navy with `#6366F1` / `#8B5CF6` accents), Vanilla JavaScript
 - **Backend:** Node.js, Express.js, Helmet, CORS, `express-rate-limit`, `pdfkit`
 - **AI & NLP:** `@google/genai` (v3.7.0), Adaption AI REST API, Hugging Face Router API, deterministic RE heuristics
 

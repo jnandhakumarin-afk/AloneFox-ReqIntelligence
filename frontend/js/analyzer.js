@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateCharCount = () => {
     const len = reqInput.value.length;
     charCount.textContent = `${len.toLocaleString()} / 25,000 characters`;
-    charCount.style.color = len > 24000 ? '#be123c' : 'var(--light-muted)';
+    charCount.style.color = len > 24000 ? 'var(--error-text)' : 'var(--text-secondary)';
   };
 
   reqInput.addEventListener('input', updateCharCount);

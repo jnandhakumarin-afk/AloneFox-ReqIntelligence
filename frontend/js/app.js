@@ -66,7 +66,7 @@ function initShell(activePageId) {
         ).join('')}
       </nav>
       <div class="sidebar-footer">
-        <span class="badge badge-neutral" style="font-size:10px;padding:3px 7px;background:rgba(255,255,255,0.08);color:#cbd5e1;border-color:rgba(255,255,255,0.14)">Guest</span>
+        <span class="guest-pill">Guest</span>
       </div>
     `;
   }
