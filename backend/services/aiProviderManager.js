@@ -1,7 +1,9 @@
 /**
- * AI Provider Manager & Full Requirement Analysis Pipeline.
- * Never silently switches providers when an explicitly requested provider fails.
- * Always validates AI-quoted evidence against the immutable original request.
+ * Internal AI Integration Manager & Full Requirement Analysis Pipeline.
+ * - Selects the configured AI backend internally via environment variables.
+ * - Never exposes AI provider names or keys to ordinary users.
+ * - Never silently switches providers or fakes AI results when unavailable.
+ * - Always verifies extracted evidence spans against the immutable original request.
  */
 
 const geminiService = require('./geminiService');
@@ -17,44 +19,39 @@ const { generateClarificationQuestions } = require('./questionGenerator');
 const { evaluateCompleteness } = require('./completenessChecker');
 
 /**
- * Returns non-secret configuration status of all providers.
+ * Resolves the backend-configured AI provider strictly from server environment variables.
+ * @returns {'gemini'|'adaption'|'huggingface'|null}
  */
-function getProviderStatus() {
+function resolveConfiguredAIProvider() {
+  const envChoice = (process.env.AI_PROVIDER || '').trim().toLowerCase();
+  if (envChoice === 'gemini') return geminiService.isConfigured() ? 'gemini' : null;
+  if (envChoice === 'adaption') return adaptionService.isConfigured() ? 'adaption' : null;
+  if (envChoice === 'huggingface') return huggingfaceService.isConfigured() ? 'huggingface' : null;
+  if (envChoice === 'rule-based') return null;
+
+  // Default internal selection when AI_PROVIDER is not pinned
+  if (geminiService.isConfigured()) return 'gemini';
+  if (adaptionService.isConfigured()) return 'adaption';
+  if (huggingfaceService.isConfigured()) return 'huggingface';
+  return null;
+}
+
+/**
+ * Returns sanitized system capability status without exposing provider names, models, or keys.
+ */
+function getSystemStatus() {
+  const configuredProvider = resolveConfiguredAIProvider();
   return {
-    gemini: {
-      id: 'gemini',
-      name: 'Google Gemini',
-      configured: geminiService.isConfigured(),
-      model: geminiService.DEFAULT_MODEL,
-      external_data_transfer: true,
-    },
-    adaption: {
-      id: 'adaption',
-      name: 'Adaption AI',
-      configured: adaptionService.isConfigured(),
-      model: adaptionService.DEFAULT_MODEL,
-      external_data_transfer: true,
-    },
-    huggingface: {
-      id: 'huggingface',
-      name: 'Hugging Face Inference',
-      configured: huggingfaceService.isConfigured(),
-      model: huggingfaceService.DEFAULT_MODEL,
-      external_data_transfer: true,
-    },
-    'rule-based': {
-      id: 'rule-based',
-      name: 'Rule-Based Local NLP',
-      configured: true,
-      model: 'deterministic-re-heuristics-v1',
-      external_data_transfer: false,
-    },
+    ai_configured: configuredProvider !== null,
+    fallback_available: true,
+    silent_switching: false,
+    explicit_fallback_required: true,
   };
 }
 
 /**
  * Executes the full end-to-end requirement clarification pipeline.
- * @param {{ project_name: string, project_description: string, original_request: string, provider: string }} input
+ * @param {{ project_name: string, project_description: string, original_request: string, mode?: 'ai'|'fallback', provider?: string }} input
  * @returns {Promise<object>}
  */
 async function runAnalysisPipeline(input) {
@@ -62,21 +59,21 @@ async function runAnalysisPipeline(input) {
   const originalRequest = input.original_request;
   const sentences = segmentSentences(originalRequest);
 
-  let providerMeta;
+  const requestedFallback = input.mode === 'fallback' || input.provider === 'rule-based';
+
+  let modeMeta;
   let confirmed = [];
   let unclear = [];
   let missing = [];
   let conflicts = [];
   let areaResults = [];
 
-  if (input.provider === 'rule-based') {
-    providerMeta = {
-      provider: 'rule-based',
-      provider_label: 'Rule-Based Local NLP (Fallback / Offline Mode)',
-      model: 'deterministic-re-heuristics-v1',
-      mode: 'rule-based',
+  if (requestedFallback) {
+    modeMeta = {
+      analysis_mode: 'rule-based-fallback',
+      mode_label: 'Rule-Based Fallback Mode (Deterministic Local NLP)',
       external_data_processed: false,
-      disclosure: 'Processed locally using deterministic NLP rules without sending client text to external AI APIs.',
+      disclosure: 'Rule-Based Fallback Mode active: analyzed locally using deterministic heuristics. External AI analysis was not used.',
     };
 
     confirmed = extractConfirmedRequirements(originalRequest, sentences);
@@ -86,26 +83,32 @@ async function runAnalysisPipeline(input) {
     missing = missingRes.missing;
     areaResults = missingRes.areaResults;
   } else {
-    let aiResult;
-    if (input.provider === 'gemini') {
-      aiResult = await geminiService.analyzeWithGemini(input);
-    } else if (input.provider === 'huggingface') {
-      aiResult = await huggingfaceService.analyzeWithHuggingFace(input);
-    } else if (input.provider === 'adaption') {
-      aiResult = await adaptionService.analyzeWithAdaption(input);
-    } else {
-      const err = new Error(`Unsupported provider "${input.provider}".`);
-      err.statusCode = 400;
+    // Allow internal test override only via explicit input._internalProvider in Node tests; otherwise strictly env-configured
+    const activeProvider = input._internalProvider || resolveConfiguredAIProvider();
+    if (!activeProvider) {
+      const err = new Error('ALONE FOX AI service is not configured on the server. You can run Rule-Based Fallback Mode instead.');
+      err.statusCode = 503;
       throw err;
     }
 
-    providerMeta = {
-      provider: aiResult.provider,
-      provider_label: aiResult.provider_label,
-      model: aiResult.model,
-      mode: 'ai',
+    let aiResult;
+    if (activeProvider === 'gemini') {
+      aiResult = await geminiService.analyzeWithGemini(input);
+    } else if (activeProvider === 'adaption') {
+      aiResult = await adaptionService.analyzeWithAdaption(input);
+    } else if (activeProvider === 'huggingface') {
+      aiResult = await huggingfaceService.analyzeWithHuggingFace(input);
+    } else {
+      const err = new Error('Configured AI integration is invalid.');
+      err.statusCode = 500;
+      throw err;
+    }
+
+    modeMeta = {
+      analysis_mode: 'ai',
+      mode_label: 'ALONE FOX AI Analysis',
       external_data_processed: true,
-      disclosure: `Client request text was transmitted to ${aiResult.provider_label} for analysis.`,
+      disclosure: 'Analyzed via ALONE FOX configured AI service. Verify findings and evidence before finalizing your brief.',
     };
 
     const normalized = normalizeAIOutput(aiResult.raw_analysis, originalRequest, sentences);
@@ -126,14 +129,12 @@ async function runAnalysisPipeline(input) {
 
   return {
     project_name: input.project_name,
-    project_description: input.project_description,
+    project_description: input.project_description || '',
     analysis_status: 'completed',
-    provider: providerMeta.provider,
-    provider_label: providerMeta.provider_label,
-    model: providerMeta.model,
-    analysis_mode: providerMeta.mode,
-    external_data_processed: providerMeta.external_data_processed,
-    privacy_disclosure: providerMeta.disclosure,
+    analysis_mode: modeMeta.analysis_mode,
+    mode_label: modeMeta.mode_label,
+    external_data_processed: modeMeta.external_data_processed,
+    privacy_disclosure: modeMeta.disclosure,
     processing_time_ms: Date.now() - startedAt,
     original_request: originalRequest,
     sentences,
@@ -261,7 +262,6 @@ function normalizeAIOutput(raw, originalRequest, sentences) {
     })
     .filter((item) => item.first_statement.length > 0 && item.second_statement.length > 0);
 
-  // Align area assessments to the canonical 13 areas
   const areaMap = new Map();
   for (const a of rawAreas) {
     if (a && a.label) {
@@ -292,6 +292,7 @@ function normalizePriorityLabel(p) {
 }
 
 module.exports = {
-  getProviderStatus,
+  getSystemStatus,
+  resolveConfiguredAIProvider,
   runAnalysisPipeline,
 };

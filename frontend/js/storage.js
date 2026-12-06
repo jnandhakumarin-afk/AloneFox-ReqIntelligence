@@ -1,6 +1,6 @@
 /**
  * ALONE FOX LocalStorage & Project State Manager (Guest Mode).
- * Clearly separates local browser storage from external AI analysis calls.
+ * Safely handles corrupted data and storage failures without falsely reporting success.
  */
 
 const STORAGE_KEYS = {
@@ -12,9 +12,24 @@ const STORAGE_KEYS = {
 
 const DEFAULT_SETTINGS = {
   reducedMotion: false,
-  defaultProvider: 'gemini',
-  sidebarCompactLabels: false,
 };
+
+let lastStorageError = null;
+
+function getLastStorageError() {
+  return lastStorageError;
+}
+
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    lastStorageError = null;
+    return true;
+  } catch (err) {
+    lastStorageError = err?.message || 'Browser LocalStorage write failed (storage full or disabled).';
+    return false;
+  }
+}
 
 function generateId(prefix = 'proj') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -23,30 +38,37 @@ function generateId(prefix = 'proj') {
 function loadSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      reducedMotion: Boolean(parsed?.reducedMotion),
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 
 function saveSettings(settings) {
-  const merged = { ...DEFAULT_SETTINGS, ...settings };
-  localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
-  return merged;
+  const merged = {
+    reducedMotion: Boolean(settings?.reducedMotion),
+  };
+  const ok = safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
+  return { ...merged, _saved: ok, _error: lastStorageError };
 }
 
 function getAllProjects() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PROJECTS);
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list.filter((item) => item && typeof item === 'object' && typeof item.id === 'string');
   } catch {
     return [];
   }
 }
 
 function saveAllProjects(projects) {
-  localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
+  return safeSetItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
 }
 
 function getProjectById(id) {
@@ -55,14 +77,22 @@ function getProjectById(id) {
 }
 
 function getActiveProjectId() {
-  return localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT_ID) || null;
+  try {
+    return localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT_ID) || null;
+  } catch {
+    return null;
+  }
 }
 
 function setActiveProjectId(id) {
-  if (id) {
-    localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT_ID, id);
-  } else {
+  try {
+    if (id) {
+      return safeSetItem(STORAGE_KEYS.ACTIVE_PROJECT_ID, id);
+    }
     localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -92,7 +122,7 @@ function upsertProject(projectData) {
   } else {
     saved = {
       id: projectData.id || generateId('proj'),
-      created_at: now,
+      created_at: projectData.created_at || now,
       updated_at: now,
       review_status: projectData.review_status || 'In Review',
       ...projectData,
@@ -100,7 +130,10 @@ function upsertProject(projectData) {
     projects.unshift(saved);
   }
 
-  saveAllProjects(projects);
+  const ok = saveAllProjects(projects);
+  if (!ok) {
+    return null;
+  }
   setActiveProjectId(saved.id);
   return saved;
 }
@@ -117,7 +150,7 @@ function duplicateProject(id) {
   if (copy.brief) copy.brief.project_name = copy.project_name;
   const projects = getAllProjects();
   projects.unshift(copy);
-  saveAllProjects(projects);
+  if (!saveAllProjects(projects)) return null;
   logActivity('Duplicated Project', copy.project_name);
   return copy;
 }
@@ -126,7 +159,7 @@ function deleteProject(id) {
   const projects = getAllProjects();
   const target = projects.find((p) => p.id === id);
   const filtered = projects.filter((p) => p.id !== id);
-  saveAllProjects(filtered);
+  if (!saveAllProjects(filtered)) return null;
   if (getActiveProjectId() === id) {
     setActiveProjectId(filtered[0]?.id || null);
   }
@@ -154,26 +187,46 @@ function logActivity(action, detail) {
     detail: detail || '',
     timestamp: new Date().toISOString(),
   });
-  localStorage.setItem(STORAGE_KEYS.ACTIVITY, JSON.stringify(list.slice(0, 25)));
+  safeSetItem(STORAGE_KEYS.ACTIVITY, JSON.stringify(list.slice(0, 25)));
 }
 
 function clearAllLocalData() {
-  localStorage.removeItem(STORAGE_KEYS.PROJECTS);
-  localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
-  localStorage.removeItem(STORAGE_KEYS.ACTIVITY);
+  try {
+    localStorage.removeItem(STORAGE_KEYS.PROJECTS);
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
+    localStorage.removeItem(STORAGE_KEYS.ACTIVITY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function getStorageMetrics() {
   let bytes = 0;
-  for (const key of Object.values(STORAGE_KEYS)) {
-    const val = localStorage.getItem(key);
-    if (val) bytes += new Blob([val]).size;
+  try {
+    for (const key of Object.values(STORAGE_KEYS)) {
+      const val = localStorage.getItem(key);
+      if (val) bytes += new Blob([val]).size;
+    }
+  } catch {
+    bytes = 0;
   }
   return {
     bytes,
     kb: (bytes / 1024).toFixed(2),
     projectCount: getAllProjects().length,
   };
+}
+
+function isStorageAvailable() {
+  try {
+    const testKey = '__alone_fox_test__';
+    localStorage.setItem(testKey, '1');
+    localStorage.removeItem(testKey);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 window.AloneFoxStorage = {
@@ -193,5 +246,7 @@ window.AloneFoxStorage = {
   logActivity,
   clearAllLocalData,
   getStorageMetrics,
+  getLastStorageError,
+  isStorageAvailable,
   generateId,
 };

@@ -1,5 +1,6 @@
 /**
- * New Review Screen Controller & API Analysis Client.
+ * New Review Screen Controller & ALONE FOX Analysis Client.
+ * Never exposes underlying AI provider names or selection controls to users.
  */
 
 const EXAMPLES = {
@@ -23,12 +24,6 @@ const EXAMPLES = {
 document.addEventListener('DOMContentLoaded', () => {
   window.AloneFoxUI.initShell('review');
 
-  const settings = window.AloneFoxStorage.loadSettings();
-  const providerSelect = document.getElementById('provider-select');
-  if (settings.defaultProvider && providerSelect) {
-    providerSelect.value = settings.defaultProvider;
-  }
-
   const nameInput = document.getElementById('project-name');
   const descInput = document.getElementById('project-description');
   const reqInput = document.getElementById('original-request');
@@ -45,9 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   reqInput.addEventListener('input', updateCharCount);
   updateCharCount();
-
-  providerSelect.addEventListener('change', updatePrivacyBanner);
-  updatePrivacyBanner();
 
   exampleSelect.addEventListener('change', () => {
     const key = exampleSelect.value;
@@ -70,42 +62,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    await submitAnalysis(providerSelect.value);
+    await submitAnalysis('ai');
   });
 
-  loadProviderStatus();
+  document.getElementById('btn-retry-ai').addEventListener('click', async () => {
+    await submitAnalysis('ai');
+  });
+
+  document.getElementById('btn-run-fallback').addEventListener('click', async () => {
+    await submitAnalysis('fallback');
+  });
+
+  loadSystemStatus();
 });
 
-function updatePrivacyBanner() {
-  const provider = document.getElementById('provider-select').value;
-  const notice = document.getElementById('provider-privacy-notice');
-  if (!notice) return;
-  if (provider === 'rule-based') {
-    notice.className = 'notice notice-ok mb-16';
-    notice.innerHTML = '<strong>Local Processing Selected:</strong> Analysis runs deterministically on the backend without transmitting client text to any external AI provider.';
-  } else {
-    notice.className = 'notice notice-info mb-16';
-    notice.innerHTML = '<strong>External AI Disclosure:</strong> Client request text will be transmitted securely via the backend to the selected external AI provider. Choose <em>Rule-Based Local NLP</em> if local-only processing is required.';
-  }
-}
-
-async function loadProviderStatus() {
-  const box = document.getElementById('provider-status-summary');
+async function loadSystemStatus() {
+  const box = document.getElementById('engine-status-summary');
+  if (!box) return;
   try {
-    const resp = await fetch('/api/analyze/providers');
-    if (!resp.ok) throw new Error('Unable to reach backend provider status.');
+    const resp = await fetch('/api/analyze/status');
+    if (!resp.ok) throw new Error('Unable to reach ALONE FOX backend.');
     const data = await resp.json();
-    const providers = data.providers || {};
-    box.innerHTML = Object.values(providers)
-      .map(
-        (p) => `<div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-          <span>${window.AloneFoxUI.escapeHtml(p.name)}</span>
-          <span style="color:${p.configured ? '#6ee7b7' : '#fda4af'};font-weight:600;">${p.configured ? 'Configured' : 'Missing Key'}</span>
-        </div>`
-      )
-      .join('');
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>ALONE FOX AI Engine</span>
+        <span style="color:${data.ai_configured ? '#6ee7b7' : '#fda4af'};font-weight:600;">${data.ai_configured ? 'Ready' : 'Unavailable'}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span>Rule-Based Fallback</span>
+        <span style="color:#6ee7b7;font-weight:600;">Ready</span>
+      </div>
+    `;
   } catch {
-    box.innerHTML = '<span style="color:#fda4af;">Backend unreachable. Start the Node server on port 3000.</span>';
+    box.innerHTML = '<span style="color:#fda4af;">Backend unreachable. Ensure the server is running.</span>';
   }
 }
 
@@ -114,7 +103,7 @@ function hideErrors() {
   document.getElementById('api-error-box').style.display = 'none';
 }
 
-async function submitAnalysis(providerId) {
+async function submitAnalysis(mode) {
   hideErrors();
 
   const projectName = document.getElementById('project-name').value.trim();
@@ -122,6 +111,11 @@ async function submitAnalysis(providerId) {
   const originalRequest = document.getElementById('original-request').value;
 
   const valBox = document.getElementById('validation-error-box');
+  if (!projectName) {
+    valBox.textContent = 'Please enter a Project Name before analyzing.';
+    valBox.style.display = 'block';
+    return;
+  }
   if (!originalRequest.trim()) {
     valBox.textContent = 'Please paste or enter a client project request before running analysis.';
     valBox.style.display = 'block';
@@ -135,24 +129,30 @@ async function submitAnalysis(providerId) {
 
   const btn = document.getElementById('btn-analyze');
   const label = document.getElementById('btn-analyze-label');
+  const retryBtn = document.getElementById('btn-retry-ai');
+  const fallbackBtn = document.getElementById('btn-run-fallback');
   btn.disabled = true;
-  label.innerHTML = '<span class="spinner"></span> Analyzing...';
+  if (retryBtn) retryBtn.disabled = true;
+  if (fallbackBtn) fallbackBtn.disabled = true;
+  label.innerHTML = mode === 'fallback'
+    ? '<span class="spinner"></span> Running Fallback Analysis...'
+    : '<span class="spinner"></span> Analyzing Brief...';
 
   try {
     const resp = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        project_name: projectName || 'Untitled Project Review',
+        project_name: projectName,
         project_description: projectDesc,
         original_request: originalRequest,
-        provider: providerId,
+        mode,
       }),
     });
 
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      showApiError(data.message || `Request failed with status ${resp.status}`, providerId, data.details?.fallback_options);
+      showApiError(data.message || `Analysis failed with status ${resp.status}.`);
       return;
     }
 
@@ -165,47 +165,27 @@ async function submitAnalysis(providerId) {
       brief: null,
     });
 
-    window.AloneFoxStorage.logActivity('Analyzed Client Request', `${saved.project_name} via ${data.provider_label}`);
+    if (!saved) {
+      valBox.textContent = window.AloneFoxStorage.getLastStorageError() || 'Unable to save project to browser LocalStorage.';
+      valBox.style.display = 'block';
+      return;
+    }
+
+    window.AloneFoxStorage.logActivity('Analyzed Client Request', `${saved.project_name} (${data.mode_label || 'ALONE FOX'})`);
     window.location.href = 'analysis.html';
   } catch (err) {
-    showApiError(err.message || 'Network error while contacting ALONE FOX backend.', providerId, ['rule-based']);
+    showApiError(err.message || 'Network error while contacting ALONE FOX backend.');
   } finally {
     btn.disabled = false;
+    if (retryBtn) retryBtn.disabled = false;
+    if (fallbackBtn) fallbackBtn.disabled = false;
     label.textContent = 'Analyze Request';
   }
 }
 
-function showApiError(message, failedProvider, fallbackOptions) {
+function showApiError(message) {
   const box = document.getElementById('api-error-box');
   const msgEl = document.getElementById('api-error-message');
-  const fbEl = document.getElementById('fallback-buttons');
-
-  msgEl.textContent = `Provider Error (${failedProvider}): ${message}`;
-  const options = Array.isArray(fallbackOptions) && fallbackOptions.length > 0
-    ? fallbackOptions
-    : ['gemini', 'adaption', 'rule-based'].filter((p) => p !== failedProvider);
-
-  const labels = {
-    gemini: 'Retry with Google Gemini',
-    adaption: 'Retry with Adaption AI',
-    huggingface: 'Retry with Hugging Face',
-    'rule-based': 'Run Rule-Based Local Fallback',
-  };
-
-  fbEl.innerHTML = options
-    .map(
-      (opt) => `<button type="button" class="btn btn-secondary btn-sm" data-fallback="${opt}">${labels[opt] || opt}</button>`
-    )
-    .join('');
-
-  fbEl.querySelectorAll('[data-fallback]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-fallback');
-      document.getElementById('provider-select').value = target;
-      updatePrivacyBanner();
-      submitAnalysis(target);
-    });
-  });
-
+  msgEl.textContent = message;
   box.style.display = 'block';
 }

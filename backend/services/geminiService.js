@@ -1,6 +1,6 @@
 /**
  * Google Gemini API Service using official @google/genai SDK (Interactions API).
- * Model: gemini-4-hydrogen (default)
+ * Configured internally on the backend via GEMINI_API_KEY and GEMINI_MODEL.
  */
 
 const { GoogleGenAI } = require('@google/genai');
@@ -11,11 +11,44 @@ const {
   parseJsonResponse,
 } = require('./aiPromptSchema');
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
-const TIMEOUT_MS = Number(process.env.PROVIDER_TIMEOUT_MS) || 30000;
+const FAST_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || FAST_MODEL;
+const TIMEOUT_MS = Number(process.env.PROVIDER_TIMEOUT_MS) || 50000;
 
 function isConfigured() {
   return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim());
+}
+
+async function callGeminiModel(client, model, prompt, timeoutMs) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('AI analysis request timed out.');
+      err.statusCode = 504;
+      reject(err);
+    }, timeoutMs);
+  });
+
+  try {
+    const apiPromise = client.interactions.create({
+      model,
+      system_instruction: ANALYSIS_SYSTEM_INSTRUCTION,
+      input: prompt,
+      store: false,
+      generation_config: {
+        temperature: 0.1,
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: GEMINI_RESPONSE_SCHEMA,
+      },
+    });
+
+    return await Promise.race([apiPromise, timeoutPromise]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -24,7 +57,7 @@ function isConfigured() {
  */
 async function analyzeWithGemini(payload) {
   if (!isConfigured()) {
-    const err = new Error('Gemini API key is not configured on the server.');
+    const err = new Error('AI service credentials are not configured on the server.');
     err.statusCode = 503;
     throw err;
   }
@@ -36,29 +69,27 @@ async function analyzeWithGemini(payload) {
     payload.original_request
   );
 
-  const timeoutPromise = new Promise((_, reject) => {
-    setTimeout(() => {
-      const err = new Error(`Gemini API request timed out after ${TIMEOUT_MS}ms.`);
-      err.statusCode = 504;
-      reject(err);
-    }, TIMEOUT_MS);
-  });
+  let interaction;
+  let usedModel = DEFAULT_MODEL;
 
-  const apiPromise = client.interactions.create({
-    model: DEFAULT_MODEL,
-    system_instruction: ANALYSIS_SYSTEM_INSTRUCTION,
-    input: prompt,
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: GEMINI_RESPONSE_SCHEMA,
-    },
-  });
+  try {
+    const firstTimeout = DEFAULT_MODEL === FAST_MODEL ? TIMEOUT_MS : Math.min(TIMEOUT_MS, 20000);
+    interaction = await callGeminiModel(client, DEFAULT_MODEL, prompt, firstTimeout);
+  } catch (err) {
+    const status = err?.status || err?.statusCode;
+    // Same-provider fast-model recovery only when primary model experiences temporary overload/timeout
+    if (DEFAULT_MODEL !== FAST_MODEL && (status === 503 || status === 504 || status === 429)) {
+      usedModel = FAST_MODEL;
+      interaction = await callGeminiModel(client, FAST_MODEL, prompt, Math.min(TIMEOUT_MS, 25000));
+    } else {
+      const wrapped = new Error('AI analysis service is temporarily unavailable. Please retry or use Rule-Based Fallback Mode.');
+      wrapped.statusCode = status === 504 ? 504 : 503;
+      throw wrapped;
+    }
+  }
 
-  const interaction = await Promise.race([apiPromise, timeoutPromise]);
   if (!interaction || !interaction.output_text) {
-    const err = new Error('Gemini API returned an empty interaction output.');
+    const err = new Error('AI service returned an empty analysis output.');
     err.statusCode = 502;
     throw err;
   }
@@ -66,8 +97,7 @@ async function analyzeWithGemini(payload) {
   const parsed = parseJsonResponse(interaction.output_text);
   return {
     provider: 'gemini',
-    provider_label: `Google Gemini (${DEFAULT_MODEL})`,
-    model: DEFAULT_MODEL,
+    model: usedModel,
     mode: 'ai',
     raw_analysis: parsed,
   };

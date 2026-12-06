@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('analysis-workspace').style.display = 'block';
   document.getElementById('analysis-project-title').textContent = currentProject.project_name;
   document.getElementById('analysis-provider-subtitle').textContent =
-    `${currentProject.analysis.provider_label || currentProject.analysis.provider} • ${currentProject.analysis.processing_time_ms || 0} ms`;
+    `${currentProject.analysis.mode_label || 'ALONE FOX Analysis'} • ${currentProject.analysis.processing_time_ms || 0} ms`;
 
   renderBanner();
   updateCounts();
@@ -49,12 +49,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('original-request-body').classList.toggle('collapsed-mobile');
   });
 
-  // Add custom requirement
+  // Add custom requirement & Edit Project Metadata & Quick Exports
   document.getElementById('btn-add-custom-req').addEventListener('click', openAddCustomModal);
+  document.getElementById('btn-edit-project-meta')?.addEventListener('click', openEditProjectMetaModal);
+  document.getElementById('btn-analysis-export-pdf')?.addEventListener('click', quickExportPdf);
+  document.getElementById('btn-analysis-export-json')?.addEventListener('click', quickExportJson);
 
   // Brief CTA
   document.getElementById('btn-go-brief').addEventListener('click', () => {
-    window.AloneFoxStorage.upsertProject(currentProject);
+    const saved = window.AloneFoxStorage.upsertProject(currentProject);
+    if (!saved) {
+      alert(window.AloneFoxStorage.getLastStorageError() || 'Unable to save project changes locally.');
+      return;
+    }
     window.location.href = 'brief.html';
   });
 
@@ -68,12 +75,10 @@ function renderBanner() {
   const a = currentProject.analysis;
   const banner = document.getElementById('provider-banner');
   const esc = window.AloneFoxUI.escapeHtml;
-  const isLocal = a.analysis_mode === 'rule-based';
-  banner.className = `notice ${isLocal ? 'notice-warn' : 'notice-info'} mb-16`;
+  const isFallback = a.analysis_mode === 'rule-based-fallback' || a.analysis_mode === 'rule-based';
+  banner.className = `notice ${isFallback ? 'notice-warn' : 'notice-info'} mb-16`;
   banner.innerHTML = `
-    <strong>Provider:</strong> ${esc(a.provider_label || a.provider)}
-    &nbsp;|&nbsp;
-    <strong>Mode:</strong> ${isLocal ? 'Deterministic Rule-Based Fallback' : 'External AI Analysis'}
+    <strong>Mode:</strong> ${esc(a.mode_label || (isFallback ? 'Rule-Based Fallback Mode (Deterministic Local NLP)' : 'ALONE FOX AI Analysis'))}
     <div style="font-size:12.5px;margin-top:4px;">${esc(a.privacy_disclosure || '')} Human review is recommended before finalizing requirements.</div>
   `;
 }
@@ -114,11 +119,17 @@ function renderOriginalPanel(highlights, statusNote) {
 
 function persistProject(activityMsg) {
   currentProject.analysis.clarification_questions = rebuildQuestions(currentProject.analysis);
-  currentProject = window.AloneFoxStorage.upsertProject(currentProject);
+  const updated = window.AloneFoxStorage.upsertProject(currentProject);
+  if (!updated) {
+    alert(window.AloneFoxStorage.getLastStorageError() || 'Failed to save changes to browser storage.');
+    return false;
+  }
+  currentProject = updated;
   if (activityMsg) {
     window.AloneFoxStorage.logActivity(activityMsg, currentProject.project_name);
   }
   updateCounts();
+  return true;
 }
 
 function rebuildQuestions(analysis) {
@@ -304,9 +315,15 @@ function renderConflictsList(container, items) {
           </div>
           <div>${validationBadge(c.validation_status, c.edited)}</div>
         </div>
-        <div class="evidence-box">
-          <div><strong>Statement 1:</strong> "${esc(c.first_statement)}"</div>
-          <div style="margin-top:6px;"><strong>Statement 2:</strong> "${esc(c.second_statement)}"</div>
+        <div class="conflict-compare">
+          <div class="conflict-box">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#9f1239;margin-bottom:4px;">Statement 1</div>
+            "${esc(c.first_statement)}"
+          </div>
+          <div class="conflict-box">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#9f1239;margin-bottom:4px;">Statement 2</div>
+            "${esc(c.second_statement)}"
+          </div>
         </div>
         <div style="font-size:13px;color:var(--light-muted);margin-bottom:6px;"><strong>Explanation:</strong> ${esc(c.explanation)}</div>
         <div style="font-size:13px;"><strong>Clarification Question:</strong> ${esc(c.suggested_question)}</div>
@@ -518,6 +535,66 @@ function openAddCustomModal() {
   document.getElementById('finding-modal-backdrop').classList.add('open');
 }
 
+function openEditProjectMetaModal() {
+  editContext = { mode: 'project-meta' };
+  const esc = window.AloneFoxUI.escapeHtml;
+  document.getElementById('modal-title').textContent = 'Edit Project Info';
+  document.getElementById('modal-fields').innerHTML = `
+    <div class="field"><label>Project Name</label><input id="edit-proj-name" class="input" maxlength="140" value="${esc(currentProject.project_name || '')}" required /></div>
+    <div class="field"><label>Project Description</label><textarea id="edit-proj-desc" class="textarea" style="min-height:90px;">${esc(currentProject.project_description || '')}</textarea></div>
+  `;
+  document.getElementById('modal-ai-original').style.display = 'none';
+  document.getElementById('finding-modal-backdrop').classList.add('open');
+}
+
+async function quickExportPdf() {
+  const resp = await fetch('/api/export/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      project_name: currentProject.project_name,
+      brief: currentProject.brief,
+      analysis: currentProject.analysis,
+    }),
+  });
+  if (!resp.ok) {
+    alert('Failed to export PDF.');
+    return;
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${(currentProject.project_name || 'alone_fox').replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 50)}_brief.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  window.AloneFoxStorage.logActivity('Exported PDF Brief', currentProject.project_name);
+}
+
+async function quickExportJson() {
+  const resp = await fetch('/api/export/json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(currentProject),
+  });
+  if (!resp.ok) {
+    alert('Failed to export JSON.');
+    return;
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${(currentProject.project_name || 'alone_fox').replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 50)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  window.AloneFoxStorage.logActivity('Exported JSON Project', currentProject.project_name);
+}
+
 function closeModal() {
   document.getElementById('finding-modal-backdrop').classList.remove('open');
   editContext = null;
@@ -526,6 +603,21 @@ function closeModal() {
 function handleModalSubmit(e) {
   e.preventDefault();
   if (!editContext) return;
+
+  if (editContext.mode === 'project-meta') {
+    const newName = document.getElementById('edit-proj-name').value.trim();
+    if (!newName) return;
+    currentProject.project_name = newName;
+    currentProject.project_description = document.getElementById('edit-proj-desc').value.trim();
+    currentProject.analysis.project_name = newName;
+    currentProject.analysis.project_description = currentProject.project_description;
+    if (currentProject.brief) currentProject.brief.project_name = newName;
+    if (persistProject('Updated Project Info')) {
+      document.getElementById('analysis-project-title').textContent = newName;
+      closeModal();
+    }
+    return;
+  }
 
   if (editContext.mode === 'add') {
     const desc = document.getElementById('edit-description').value.trim();

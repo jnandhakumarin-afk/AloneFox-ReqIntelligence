@@ -10,7 +10,7 @@ ALONE FOX is a full-stack, research-driven, human-in-the-loop web application th
 
 - **Four-Way Requirement Review:** Classifies findings into **Confirmed**, **Unclear**, **Missing Decisions**, and **Potential Conflicts**.
 - **Evidence-Linked Analysis:** Maps every non-missing finding back to exact sentence and character offsets in the immutable original client request. Missing decisions are explicitly marked *"No supporting statement exists in the supplied request."*
-- **Multi-Provider AI & Deterministic Fallback:** Supports **Google Gemini** (`gemini-4-hydrogen` via `@google/genai`), **Adaption AI** (`gemma-4-26b-a4b-it`), **Hugging Face Inference**, and **Rule-Based Local NLP** without silently switching providers on failure.
+- **Multi-Mode AI & Deterministic Fallback:** Internally configured backend AI analysis with explicit **Rule-Based Fallback Mode** (deterministic local NLP)—never silently switching providers or exposing provider selection controls to end users.
 - **Smart Clarification Question Generator:** Deduplicates and prioritizes questions (`Critical`, `High Priority`, `Medium Priority`, `Low Priority`).
 - **13-Area Completeness Checker:** Evaluates project coverage with a transparently documented indicative heuristic score.
 - **Human-in-the-Loop Validation:** Confirm, Edit, Reclassify, Reject/Restore, or Add Custom Requirements while preserving original AI outputs.
@@ -40,11 +40,13 @@ Edit `.env` with your backend API keys (never expose credentials in frontend cod
 
 ```env
 PORT=3000
+AI_PROVIDER=gemini
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_MODEL=gemini-3.5-flash-lite
 HF_API_TOKEN=your_huggingface_token_here
 ADAPTION_API_KEY=your_adaption_api_key_here
 ADAPTION_MODEL=gemma-4-26b-a4b-it
+PROVIDER_TIMEOUT_MS=50000
 ```
 
 Start the server:

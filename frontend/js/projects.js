@@ -77,14 +77,22 @@ function renderProjects(filterQuery) {
   );
   container.querySelectorAll('[data-dup]').forEach((b) =>
     b.addEventListener('click', () => {
-      window.AloneFoxStorage.duplicateProject(b.getAttribute('data-dup'));
+      const dup = window.AloneFoxStorage.duplicateProject(b.getAttribute('data-dup'));
+      if (!dup) {
+        alert(window.AloneFoxStorage.getLastStorageError() || 'Unable to duplicate project in browser storage.');
+        return;
+      }
       renderProjects(document.getElementById('search-projects').value);
     })
   );
   container.querySelectorAll('[data-del]').forEach((b) =>
     b.addEventListener('click', () => {
       if (confirm('Delete this saved project from browser storage?')) {
-        window.AloneFoxStorage.deleteProject(b.getAttribute('data-del'));
+        const res = window.AloneFoxStorage.deleteProject(b.getAttribute('data-del'));
+        if (res === null) {
+          alert(window.AloneFoxStorage.getLastStorageError() || 'Unable to delete project from browser storage.');
+          return;
+        }
         renderProjects(document.getElementById('search-projects').value);
       }
     })
@@ -110,10 +118,15 @@ async function handleImportFile(e) {
       throw new Error(check.message || 'Invalid project JSON.');
     }
 
-    const imported = window.AloneFoxStorage.upsertProject({
+    const normalizedImport = {
       ...parsed,
       id: window.AloneFoxStorage.generateId('proj'),
-    });
+      original_request: parsed.original_request || parsed.analysis?.original_request || '',
+    };
+    const imported = window.AloneFoxStorage.upsertProject(normalizedImport);
+    if (!imported) {
+      throw new Error(window.AloneFoxStorage.getLastStorageError() || 'Browser LocalStorage write failed.');
+    }
     window.AloneFoxStorage.logActivity('Imported Project JSON', imported.project_name);
     alertBox.className = 'notice notice-ok mb-16';
     alertBox.textContent = `Imported "${imported.project_name}" successfully.`;

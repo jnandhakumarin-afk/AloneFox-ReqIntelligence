@@ -41,7 +41,7 @@ function generateProjectBrief(analysis) {
       title: '2. Project Overview',
       content:
         projectDescription ||
-        `Brief review generated from original client submission (${originalRequest.length} characters). Analyzed via ${analysis.provider_label || analysis.provider || 'configured analyzer'}.`,
+        `Brief review generated from original client submission (${originalRequest.length} characters) via ${analysis.mode_label || 'ALONE FOX Analysis'}.`,
       editable: true,
       custom: false,
     },
@@ -198,7 +198,8 @@ function generateProjectBrief(analysis) {
   return {
     project_name: projectName,
     generated_at: new Date().toISOString(),
-    provider: analysis.provider || 'rule-based',
+    analysis_mode: analysis.analysis_mode || 'ai',
+    mode_label: analysis.mode_label || 'ALONE FOX AI Analysis',
     review_status: reviewStatus,
     sections,
   };

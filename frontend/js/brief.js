@@ -25,7 +25,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btn-regenerate-brief').addEventListener('click', generateBriefFromBackend);
   document.getElementById('btn-save-brief').addEventListener('click', () => {
     syncEditsFromDom();
-    activeProject = window.AloneFoxStorage.upsertProject(activeProject);
+    const saved = window.AloneFoxStorage.upsertProject(activeProject);
+    if (!saved) {
+      showToast(window.AloneFoxStorage.getLastStorageError() || 'Failed to save project locally.', true);
+      return;
+    }
+    activeProject = saved;
     window.AloneFoxStorage.logActivity('Saved Project Brief', activeProject.project_name);
     showToast('Project brief saved locally.');
   });
@@ -35,8 +40,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const text = activeProject.brief.sections
       .map((s) => `## ${s.title}\n${s.content}`)
       .join('\n\n');
-    await navigator.clipboard.writeText(text);
-    showToast('Complete project brief copied to clipboard.');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Complete project brief copied to clipboard.');
+    } catch {
+      showToast('Clipboard access blocked by browser. Use Export JSON or PDF instead.', true);
+    }
   });
 
   document.getElementById('btn-add-section').addEventListener('click', () => {
@@ -78,8 +87,13 @@ async function generateBriefFromBackend() {
   const brief = await resp.json();
   activeProject.brief = brief;
   activeProject.review_status = brief.review_status;
-  activeProject = window.AloneFoxStorage.upsertProject(activeProject);
-  window.AloneFoxStorage.logActivity('Generated Project Brief', activeProject.project_name);
+  const saved = window.AloneFoxStorage.upsertProject(activeProject);
+  if (!saved) {
+    showToast(window.AloneFoxStorage.getLastStorageError() || 'Generated brief, but could not save to browser storage.', true);
+  } else {
+    activeProject = saved;
+    window.AloneFoxStorage.logActivity('Generated Project Brief', activeProject.project_name);
+  }
   renderBriefSections();
 }
 

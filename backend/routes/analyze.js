@@ -1,22 +1,16 @@
 const express = require('express');
 const { validateAnalysisInput } = require('../utils/validation');
 const { AppError } = require('../utils/errorHandler');
-const { getProviderStatus, runAnalysisPipeline } = require('../services/aiProviderManager');
+const { getSystemStatus, runAnalysisPipeline } = require('../services/aiProviderManager');
 
 const router = express.Router();
 
 /**
- * GET /api/analyze/providers
- * Returns configured status of each provider without exposing any API secrets.
+ * GET /api/analyze/status
+ * Returns sanitized AI capability status without exposing provider names, models, or credentials.
  */
-router.get('/providers', (req, res) => {
-  res.json({
-    providers: getProviderStatus(),
-    rules: {
-      silent_switching: false,
-      explicit_fallback_required: true,
-    },
-  });
+router.get('/status', (req, res) => {
+  res.json(getSystemStatus());
 });
 
 /**
@@ -36,16 +30,16 @@ router.post('/', async (req, res, next) => {
     const result = await runAnalysisPipeline(check.sanitized);
     res.json(result);
   } catch (err) {
-    // Provide structured fallback guidance when an external provider fails
     if (err.statusCode && err.statusCode >= 400 && err.statusCode !== 400) {
       return next(
-        new AppError(err.message, err.statusCode, {
-          failed_provider: req.body?.provider || 'gemini',
-          fallback_options: ['gemini', 'adaption', 'rule-based'].filter(
-            (p) => p !== req.body?.provider
-          ),
-          silent_switch_performed: false,
-        })
+        new AppError(
+          err.message || 'ALONE FOX AI service is currently unavailable. Please retry or run Rule-Based Fallback Mode.',
+          err.statusCode,
+          {
+            fallback_available: true,
+            silent_switch_performed: false,
+          }
+        )
       );
     }
     next(err);

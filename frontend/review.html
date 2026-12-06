@@ -25,7 +25,7 @@
 
       <main class="page-content">
         <div class="grid-3 reveal">
-          <section class="card" style="grid-column: span 2;">
+          <section class="card span-2">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
               <div>
                 <h1 style="font-size:21px;">Client Request Input</h1>
@@ -50,43 +50,38 @@
                 </div>
 
                 <div class="field">
-                  <label for="provider-select">Analysis Provider</label>
-                  <select id="provider-select" class="select" aria-label="Select AI or Rule-Based Provider">
-                    <option value="gemini">Google Gemini (gemini-4-hydrogen)</option>
-                    <option value="adaption">Adaption AI (gemma-4-26b-a4b-it)</option>
-                    <option value="huggingface">Hugging Face Inference</option>
-                    <option value="rule-based">Rule-Based Local NLP (No External API)</option>
-                  </select>
+                  <label for="project-description">Project Context / Short Description (Optional)</label>
+                  <input id="project-description" class="input" type="text" maxlength="500" placeholder="e.g., Initial discovery brief received via email from client" />
                 </div>
               </div>
 
               <div class="field">
-                <label for="project-description">Project Context / Short Description (Optional)</label>
-                <input id="project-description" class="input" type="text" maxlength="500" placeholder="e.g., Initial discovery brief received via email from client" />
-              </div>
-
-              <div class="field">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                   <label for="original-request">Original Client Request</label>
                   <span id="char-count" style="font-size:12px;color:var(--light-muted);">0 / 25,000 characters</span>
                 </div>
                 <textarea id="original-request" class="textarea" maxlength="25000" placeholder="Paste the raw client brief, email, or problem statement exactly as received..."></textarea>
               </div>
 
-              <div id="provider-privacy-notice" class="notice notice-info mb-16">
-                <strong>External Provider Disclosure:</strong> When an external AI provider is selected, the client request text is sent to that provider via our secure backend. Choose <em>Rule-Based Local NLP</em> if you require 100% local processing.
+              <div class="notice notice-info mb-16">
+                <strong>ALONE FOX Analysis Disclosure:</strong> Client request text is analyzed by ALONE FOX's backend engine and kept immutable for evidence mapping. Projects are stored locally in your browser (Guest Mode).
               </div>
 
               <div id="validation-error-box" class="notice notice-error mb-16" style="display:none;" role="alert"></div>
 
               <div id="api-error-box" class="notice notice-error mb-16" style="display:none;" role="alert">
                 <div id="api-error-message" style="font-weight:600;margin-bottom:8px;"></div>
-                <div style="font-size:12.5px;margin-bottom:10px;">ALONE FOX never silently switches providers or fabricates AI results. Choose how to proceed:</div>
-                <div id="fallback-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                <div style="font-size:12.5px;margin-bottom:10px;">
+                  ALONE FOX never fabricates AI analysis results. You can retry the AI analysis or explicitly run <strong>Rule-Based Fallback Mode</strong> (deterministic local heuristics).
+                </div>
+                <div id="fallback-buttons" style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btn-retry-ai" class="btn btn-secondary btn-sm">Retry AI Analysis</button>
+                  <button type="button" id="btn-run-fallback" class="btn btn-primary btn-sm">Run Rule-Based Fallback Mode</button>
+                </div>
               </div>
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <span style="font-size:12.5px;color:var(--light-muted);">Guest Mode: results are saved locally in your browser.</span>
+                <span style="font-size:12.5px;color:var(--light-muted);">Guest Mode: no login required.</span>
                 <button type="submit" id="btn-analyze" class="btn btn-primary">
                   <span id="btn-analyze-label">Analyze Request</span>
                 </button>
@@ -97,7 +92,7 @@
           <aside class="card-dark">
             <h2 style="font-size:17px;margin-bottom:12px;">What ALONE FOX Checks</h2>
             <p style="font-size:13px;color:var(--dark-muted);line-height:1.6;margin-top:0;">
-              Instead of guessing unstated features, the analyzer separates evidence-backed facts from gaps:
+              Instead of guessing unstated features, ALONE FOX separates evidence-backed facts from gaps:
             </p>
             <ul style="padding-left:18px;font-size:13px;line-height:1.75;color:#cbd5e1;">
               <li><strong>Confirmed:</strong> Explicit, testable requirements tied to exact sentences.</li>
@@ -106,8 +101,8 @@
               <li><strong>Potential Conflicts:</strong> Scope tensions (e.g., nationwide delivery vs single-state launch).</li>
               <li><strong>13-Area Completeness:</strong> Transparent indicative heuristic coverage breakdown.</li>
             </ul>
-            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--dark-border);font-size:12.5px;color:var(--dark-muted);" id="provider-status-summary">
-              Checking backend provider configuration...
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--dark-border);font-size:12.5px;color:var(--dark-muted);" id="engine-status-summary">
+              Checking ALONE FOX service status...
             </div>
           </aside>
         </div>

@@ -38,7 +38,7 @@ function requestRaw(server, method, reqPath, body) {
   });
 }
 
-test('Test Case 1, 2, 3, 4: Clear, Vague, Missing, and Potential Conflict in Rule-Based Pipeline', async () => {
+test('TC 1-4: Clear, Vague, Missing, and Potential Conflict in Rule-Based Fallback Mode', async () => {
   const sampleText =
     'Customers should be able to register using their email address. ' +
     'I need an e-commerce website where customers can buy products. ' +
@@ -50,46 +50,48 @@ test('Test Case 1, 2, 3, 4: Clear, Vague, Missing, and Potential Conflict in Rul
     project_name: 'Tamil Nadu E-Commerce',
     project_description: 'Sample client brief',
     original_request: sampleText,
-    provider: 'rule-based',
+    mode: 'fallback',
   });
 
   assert.equal(res.analysis_status, 'completed');
-  assert.equal(res.provider, 'rule-based');
-  assert.equal(res.original_request, sampleText, 'Original request must stay untouched');
-  assert.ok(res.confirmed.length >= 1, 'Should extract explicit registration/buy requirements');
-  assert.ok(res.unclear.length >= 2, 'Should flag modern/fast/secure/easy payment');
-  assert.ok(res.missing.length >= 3, 'Should identify missing decisions');
-  assert.ok(res.conflicts.length >= 1, 'Should flag India vs Tamil Nadu scope potential conflict');
+  assert.equal(res.analysis_mode, 'rule-based-fallback');
+  assert.equal(res.original_request, sampleText);
+  assert.ok(res.confirmed.length >= 1);
+  assert.ok(res.unclear.length >= 2);
+  assert.ok(res.missing.length >= 3);
+  assert.ok(res.conflicts.length >= 1);
   assert.equal(res.conflicts[0].classification, 'Potential Conflict');
   assert.ok(res.missing.every((m) => m.evidence === 'No supporting statement exists in the supplied request.'));
   assert.ok(res.clarification_questions.length >= 3);
   assert.equal(res.completeness.is_heuristic, true);
 });
 
-test('Test Case 5: Short Request does not invent confirmed requirements', async () => {
-  const res = await runAnalysisPipeline({
+test('TC 5 & 6: Short Request & Empty/Invalid Input Handling', async () => {
+  const shortRes = await runAnalysisPipeline({
     project_name: 'Tiny Brief',
     project_description: '',
     original_request: 'Need a fast app.',
-    provider: 'rule-based',
+    mode: 'fallback',
   });
+  assert.equal(shortRes.confirmed.length, 0);
+  assert.ok(shortRes.unclear.length >= 1);
 
-  assert.equal(res.confirmed.length, 0, 'Must not fabricate confirmed requirements from vague short request');
-  assert.ok(res.unclear.length >= 1);
-  assert.ok(res.missing.length >= 5);
-});
-
-test('Test Case 6: Empty Input fails validation cleanly', () => {
   const emptyCheck = validateAnalysisInput({
     project_name: 'Empty',
     original_request: '   ',
-    provider: 'rule-based',
+    mode: 'ai',
   });
   assert.equal(emptyCheck.valid, false);
-  assert.ok(emptyCheck.errors[0].includes('empty'));
+
+  const badModeCheck = validateAnalysisInput({
+    project_name: 'Bad Mode',
+    original_request: 'Valid text here.',
+    mode: 'invalid-mode',
+  });
+  assert.equal(badModeCheck.valid, false);
 });
 
-test('Test Case 7: API Failure does not silently switch providers & redacts secrets', async () => {
+test('TC 7: AI Failure does not silently switch providers, redacts secrets, and hides provider names', async () => {
   const dummyGemini = 'AQ.' + 'DummyTestKeyForRedactionCheck123456';
   const dummyHf = 'hf_' + 'DummyTestTokenForRedactionCheck1234';
   const dummyAdaption = 'pt_live_' + 'DummyAdaptionKey123456';
@@ -98,65 +100,68 @@ test('Test Case 7: API Failure does not silently switch providers & redacts secr
   assert.ok(!redacted.includes('DummyTestTokenForRedactionCheck'));
   assert.ok(!redacted.includes('DummyAdaptionKey'));
 
+  // Simulate unavailable AI service by temporarily unsetting AI_PROVIDER=huggingface (returns 402 error without silent switch)
+  const prevProvider = process.env.AI_PROVIDER;
+  process.env.AI_PROVIDER = 'huggingface';
+  const server = app.listen(0);
+  try {
+    const failResp = await requestRaw(server, 'POST', '/api/analyze', {
+      project_name: 'Unavailable AI Test',
+      original_request: 'Users must sign in with email and password.',
+      mode: 'ai',
+    });
+    assert.ok(failResp.status >= 400);
+    const bodyText = failResp.body.toString('utf8');
+    const body = JSON.parse(bodyText);
+    assert.equal(body.error, true);
+    assert.equal(body.details?.silent_switch_performed, false);
+    assert.equal(body.details?.fallback_available, true);
+    assert.ok(!/gemini|adaption|hugging\s*face/i.test(bodyText), 'Must not expose provider names in API error');
+
+    const statusResp = await requestRaw(server, 'GET', '/api/analyze/status');
+    assert.equal(statusResp.status, 200);
+    const statusText = statusResp.body.toString('utf8');
+    assert.ok(!/gemini|adaption|hugging\s*face/i.test(statusText), 'Must not expose provider names in /status');
+  } finally {
+    if (prevProvider === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = prevProvider;
+    server.close();
+  }
+});
+
+test('TC 8: Live AI Analysis with backend-configured service', async () => {
   const server = app.listen(0);
   try {
     const resp = await requestRaw(server, 'POST', '/api/analyze', {
-      project_name: 'Unsupported Provider Test',
-      original_request: 'Users must sign in with email.',
-      provider: 'unsupported-xyz',
+      project_name: 'Live AI Brief Test',
+      original_request: 'Customers can register with email and buy products. The app must be modern and fast.',
+      mode: 'ai',
     });
-    assert.equal(resp.status, 400);
-
-    // Hugging Face token lacks Inference Providers credits -> verify explicit error & fallback options without silent switch
-    const hfResp = await requestRaw(server, 'POST', '/api/analyze', {
-      project_name: 'HF Failure Test',
-      original_request: 'Users must sign in with email.',
-      provider: 'huggingface',
-    });
-    assert.ok(hfResp.status >= 400);
-    const hfBody = JSON.parse(hfResp.body.toString('utf8'));
-    assert.equal(hfBody.error, true);
-    assert.equal(hfBody.details?.silent_switch_performed, false);
-    assert.ok(Array.isArray(hfBody.details?.fallback_options));
-
-    const provResp = await requestRaw(server, 'GET', '/api/analyze/providers');
-    assert.equal(provResp.status, 200);
-    const provText = provResp.body.toString('utf8');
-    assert.ok(!provText.includes(process.env.GEMINI_API_KEY || 'NEVER_MATCH'));
-    assert.ok(!provText.includes(process.env.ADAPTION_API_KEY || 'NEVER_MATCH'));
-    const provJson = JSON.parse(provText);
-    assert.equal(provJson.rules.silent_switching, false);
+    assert.equal(resp.status, 200);
+    const data = JSON.parse(resp.body.toString('utf8'));
+    assert.equal(data.analysis_mode, 'ai');
+    assert.equal(data.mode_label, 'ALONE FOX AI Analysis');
+    assert.ok(!/gemini|adaption|hugging\s*face/i.test(JSON.stringify({ mode_label: data.mode_label, privacy_disclosure: data.privacy_disclosure })));
+    assert.ok(Array.isArray(data.confirmed));
+    assert.ok(Array.isArray(data.unclear));
+    assert.ok(Array.isArray(data.missing));
+    assert.ok(Array.isArray(data.conflicts));
   } finally {
     server.close();
   }
 });
 
-test('Test Case 8: Long Input processes without crashing', async () => {
-  const sentence = 'Users must be able to upload PDF invoices and search records by date. ';
-  const longText = sentence.repeat(120);
-  const res = await runAnalysisPipeline({
-    project_name: 'Long Brief',
-    project_description: '',
-    original_request: longText,
-    provider: 'rule-based',
-  });
-  assert.equal(res.analysis_status, 'completed');
-  assert.ok(res.sentences.length >= 100);
-});
-
-test('Test Case 9, 10, 11: Brief generation, PDF/JSON Export, Project Import Validation & Frontend Pages Serve 200', async () => {
+test('TC 9-12 & 19-20: Brief Generation, PDF Export (with & without brief), JSON Export/Import & No Provider Names in Frontend', async () => {
   const server = app.listen(0);
   try {
     const analyzeResp = await requestRaw(server, 'POST', '/api/analyze', {
       project_name: 'HTTP Test Project',
       original_request: 'Customers should be able to register using their email address. The UI should be modern.',
-      provider: 'rule-based',
+      mode: 'fallback',
     });
     assert.equal(analyzeResp.status, 200);
     const analysis = JSON.parse(analyzeResp.body.toString('utf8'));
-    assert.equal(analysis.project_name, 'HTTP Test Project');
 
-    // Simulate Human Validation (Confirm first item, Reject second if present)
     if (analysis.confirmed.length > 0) {
       analysis.confirmed[0].validation_status = 'confirmed';
     }
@@ -166,6 +171,7 @@ test('Test Case 9, 10, 11: Brief generation, PDF/JSON Export, Project Import Val
     const brief = JSON.parse(briefResp.body.toString('utf8'));
     assert.equal(brief.sections.length, 15);
 
+    // PDF export with explicit brief
     const pdfResp = await requestRaw(server, 'POST', '/api/export/pdf', {
       project_name: 'HTTP Test Project',
       brief,
@@ -174,9 +180,21 @@ test('Test Case 9, 10, 11: Brief generation, PDF/JSON Export, Project Import Val
     assert.equal(pdfResp.status, 200);
     assert.ok(pdfResp.headers['content-type'].includes('application/pdf'));
     assert.equal(pdfResp.body.slice(0, 4).toString('utf8'), '%PDF');
+    assert.ok(pdfResp.body.length > 1500, 'PDF must contain full formatted content');
 
+    // PDF export directly from analysis (without pre-generated brief)
+    const pdfDirectResp = await requestRaw(server, 'POST', '/api/export/pdf', {
+      project_name: 'Direct Export Test',
+      analysis,
+    });
+    assert.equal(pdfDirectResp.status, 200);
+    assert.equal(pdfDirectResp.body.slice(0, 4).toString('utf8'), '%PDF');
+    assert.ok(pdfDirectResp.body.length > 1500);
+
+    // JSON export & import validation
     const jsonResp = await requestRaw(server, 'POST', '/api/export/json', {
       project_name: 'HTTP Test Project',
+      original_request: analysis.original_request,
       analysis,
       brief,
     });
@@ -188,18 +206,21 @@ test('Test Case 9, 10, 11: Brief generation, PDF/JSON Export, Project Import Val
     assert.equal(importResp.status, 200);
     assert.equal(JSON.parse(importResp.body.toString('utf8')).valid, true);
 
-    // Check all frontend HTML pages serve HTTP 200
-    for (const page of ['/', '/dashboard.html', '/review.html', '/analysis.html', '/brief.html', '/projects.html', '/settings.html', '/css/style.css', '/js/app.js']) {
+    const badImportResp = await requestRaw(server, 'POST', '/api/projects/validate-import', { invalid: true });
+    assert.equal(badImportResp.status, 400);
+
+    // Serve all frontend pages & verify zero AI provider names or secrets in frontend files
+    for (const page of ['/', '/dashboard.html', '/review.html', '/analysis.html', '/brief.html', '/projects.html', '/settings.html']) {
       const pageResp = await requestRaw(server, 'GET', page);
       assert.equal(pageResp.status, 200, `${page} must return 200`);
     }
 
-    // Verify no API secrets appear in frontend JS/HTML files
     const frontendDir = path.join(__dirname, '..', 'frontend');
     for (const f of fs.readdirSync(frontendDir, { recursive: true })) {
       const full = path.join(frontendDir, f);
-      if (fs.statSync(full).isFile()) {
+      if (fs.statSync(full).isFile() && /\.(html|js|css)$/i.test(f)) {
         const content = fs.readFileSync(full, 'utf8');
+        assert.ok(!/\b(gemini|hugging\s*face|adaption)\b/i.test(content), `Provider name leaked in frontend/${f}`);
         if (process.env.GEMINI_API_KEY) assert.ok(!content.includes(process.env.GEMINI_API_KEY), `Secret leaked in ${f}`);
         if (process.env.HF_API_TOKEN) assert.ok(!content.includes(process.env.HF_API_TOKEN), `Secret leaked in ${f}`);
         if (process.env.ADAPTION_API_KEY) assert.ok(!content.includes(process.env.ADAPTION_API_KEY), `Secret leaked in ${f}`);

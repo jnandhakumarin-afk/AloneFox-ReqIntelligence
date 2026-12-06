@@ -15,7 +15,7 @@
         <div class="topbar-brand">
           <div>
             <div class="topbar-title">Settings &amp; Transparency</div>
-            <div class="topbar-subtitle">Provider status, privacy disclosures, local storage, and preferences</div>
+            <div class="topbar-subtitle">Preferences, system readiness, local storage, and privacy notices</div>
           </div>
         </div>
       </header>
@@ -23,16 +23,10 @@
       <main class="page-content">
         <div class="grid-2 reveal">
           <section class="card">
-            <h2 style="font-size:18px;margin-bottom:14px;">Interface &amp; Default Provider</h2>
-            <div class="field">
-              <label for="setting-default-provider">Preferred Analysis Provider</label>
-              <select id="setting-default-provider" class="select">
-                <option value="gemini">Google Gemini (gemini-4-hydrogen)</option>
-                <option value="adaption">Adaption AI (gemma-4-26b-a4b-it)</option>
-                <option value="huggingface">Hugging Face Inference</option>
-                <option value="rule-based">Rule-Based Local NLP</option>
-              </select>
-            </div>
+            <h2 style="font-size:18px;margin-bottom:14px;">Interface Preferences</h2>
+            <p style="font-size:13.5px;color:var(--light-muted);margin-top:0;">
+              Customize accessibility and visual motion preferences for your browser session.
+            </p>
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
               <input type="checkbox" id="setting-reduced-motion" />
               <label for="setting-reduced-motion" style="font-size:14px;font-weight:500;">Reduce motion &amp; UI animations</label>
@@ -42,11 +36,11 @@
           </section>
 
           <section class="card-dark">
-            <h2 style="font-size:18px;margin-bottom:12px;">API Provider Status</h2>
+            <h2 style="font-size:18px;margin-bottom:12px;">ALONE FOX Service Status</h2>
             <p style="font-size:13px;color:var(--dark-muted);margin-top:0;">
-              API credentials remain strictly on the backend server via environment variables and are never exposed to the browser.
+              Backend intelligence and credentials are managed securely on the server and are never exposed to the browser.
             </p>
-            <div id="settings-provider-list">Loading...</div>
+            <div id="settings-engine-status">Checking service readiness...</div>
           </section>
         </div>
 
@@ -63,14 +57,13 @@
           <section class="card">
             <h2 style="font-size:18px;margin-bottom:12px;">Privacy &amp; About ALONE FOX</h2>
             <p style="font-size:13.5px;line-height:1.6;color:var(--light-muted);margin-top:0;">
-              <strong>ALONE FOX — From Vague Ideas to Clear Requirements.</strong><br/>
-              Built as a research-based, evidence-driven, human-in-the-loop requirements clarification tool.
+              <strong>ALONE FOX — ReqIntelligence</strong><br/>
+              From Vague Ideas to Clear Requirements. Built as an evidence-driven, human-in-the-loop requirement clarification platform.
             </p>
             <ul style="font-size:13px;line-height:1.65;color:var(--light-text);padding-left:18px;">
-              <li>External AI providers receive client request text only when you explicitly run an AI analysis.</li>
-              <li>Google Gemini calls set <code>store: false</code> to opt out of server-side interaction retention.</li>
-              <li>Rule-Based Local NLP performs deterministic analysis with zero external network transmission.</li>
-              <li>Reference datasets (PROMISE, FNFC, FR_NFR, ReqEval) are used solely for background research and sub-task benchmarking—not as fabricated ground truth for Missing or Conflict labels.</li>
+              <li>Original client text is preserved verbatim and linked to every confirmed, unclear, or conflicting finding.</li>
+              <li>Rule-Based Fallback Mode runs deterministically when requested or when the AI service is unavailable, and is always clearly labeled as fallback mode.</li>
+              <li>Missing project decisions are explicitly flagged as unstated rather than fabricated as client requirements.</li>
             </ul>
           </section>
         </div>

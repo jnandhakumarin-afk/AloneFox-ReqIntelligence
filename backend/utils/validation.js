@@ -7,8 +7,10 @@ const MIN_REQUEST_CHARS = 5;
 
 /**
  * Validates an analysis request payload.
+ * Provider selection is handled internally on the backend; clients only request
+ * standard AI analysis ('ai') or explicit deterministic fallback ('fallback').
  * @param {object} body
- * @returns {{ valid: boolean, errors: string[], sanitized: { project_name: string, project_description: string, original_request: string, provider: string } }}
+ * @returns {{ valid: boolean, errors: string[], sanitized: { project_name: string, project_description: string, original_request: string, mode: 'ai'|'fallback' } | null }}
  */
 function validateAnalysisInput(body) {
   const errors = [];
@@ -39,14 +41,16 @@ function validateAnalysisInput(body) {
     ? body.project_description.trim().slice(0, 1000)
     : '';
 
-  const allowedProviders = ['gemini', 'huggingface', 'adaption', 'rule-based'];
-  let provider = 'gemini';
-  if (body.provider !== undefined) {
-    if (typeof body.provider !== 'string' || !allowedProviders.includes(body.provider)) {
-      errors.push(`Unsupported provider "${body.provider}". Allowed: ${allowedProviders.join(', ')}.`);
+  const allowedModes = ['ai', 'fallback', 'rule-based'];
+  let mode = 'ai';
+  if (body.mode !== undefined) {
+    if (typeof body.mode !== 'string' || !allowedModes.includes(body.mode)) {
+      errors.push(`Unsupported analysis mode "${body.mode}". Allowed: ai, fallback.`);
     } else {
-      provider = body.provider;
+      mode = body.mode === 'rule-based' ? 'fallback' : body.mode;
     }
+  } else if (body.provider === 'rule-based') {
+    mode = 'fallback';
   }
 
   return {
@@ -55,9 +59,8 @@ function validateAnalysisInput(body) {
     sanitized: {
       project_name: projectName,
       project_description: projectDescription,
-      // Preserve exact original request text without rewriting user words
       original_request: rawRequest,
-      provider,
+      mode,
     },
   };
 }

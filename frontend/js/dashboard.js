@@ -72,7 +72,7 @@ function renderRecentProjects(projects) {
           <div>
             <div style="font-weight:700;font-size:15px;">${window.AloneFoxUI.escapeHtml(p.project_name)}</div>
             <div style="font-size:12px;color:var(--light-muted);margin-top:3px;">
-              Updated ${window.AloneFoxUI.formatDate(p.updated_at)} &bull; Provider: ${window.AloneFoxUI.escapeHtml(a.provider_label || a.provider || '—')}
+              Updated ${window.AloneFoxUI.formatDate(p.updated_at)} &bull; ${window.AloneFoxUI.escapeHtml(a.mode_label || 'ALONE FOX Review')}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
               <span class="badge badge-confirmed">${cCount} Confirmed</span>
