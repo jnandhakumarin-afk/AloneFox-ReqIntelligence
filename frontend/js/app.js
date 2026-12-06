@@ -1,5 +1,6 @@
 /**
- * Shared UI Shell, Navigation Sidebar, Settings Hydration, and Utilities.
+ * Shared UI Shell, Expandable Sidebar, Mobile Navigation Drawer,
+ * Smooth Page Transitions, Toast Notifications, and Utilities.
  */
 
 const NAV_ITEMS = [
@@ -46,13 +47,26 @@ function initShell(activePageId) {
   if (settings.reducedMotion) {
     document.body.classList.add('reduced-motion');
   }
+  try {
+    if (localStorage.getItem('alone_fox_sidebar_expanded') === 'true') {
+      document.body.classList.add('sidebar-expanded');
+    }
+    if (localStorage.getItem('alone_fox_ambient_paused') === 'true') {
+      document.body.classList.add('ambient-paused');
+    }
+  } catch {
+    // Ignore storage read issues
+  }
 
   const sidebar = document.getElementById('app-sidebar');
   if (sidebar) {
     sidebar.innerHTML = `
-      <a href="dashboard.html" class="sidebar-brand" aria-label="ALONE FOX Home" title="ALONE FOX">
-        <img src="assets/logo/alone-fox-logo.svg" alt="ALONE FOX Logo" />
-      </a>
+      <div class="sidebar-top">
+        <a href="dashboard.html" class="sidebar-brand" aria-label="ALONE FOX Home" title="ALONE FOX">
+          <img src="assets/logo/alone-fox-logo.svg" alt="ALONE FOX Logo" />
+          <span class="sidebar-brand-text">ALONE FOX</span>
+        </a>
+      </div>
       <nav class="sidebar-nav" aria-label="Primary Navigation">
         ${NAV_ITEMS.map(
           (item) => `
@@ -62,14 +76,123 @@ function initShell(activePageId) {
              aria-label="${item.label}"
              title="${item.label}">
             ${item.icon}
+            <span class="nav-label">${item.label}</span>
           </a>`
         ).join('')}
       </nav>
       <div class="sidebar-footer">
         <span class="guest-pill">Guest</span>
+        <button type="button" id="btn-sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar labels" title="Expand or collapse sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
     `;
+
+    document.getElementById('btn-sidebar-toggle')?.addEventListener('click', () => {
+      const expanded = document.body.classList.toggle('sidebar-expanded');
+      try {
+        localStorage.setItem('alone_fox_sidebar_expanded', String(expanded));
+      } catch {}
+    });
   }
+
+  setupMobileDrawer(activePageId);
+  setupSmoothNavigation();
+  ensureToastContainer();
+}
+
+function setupMobileDrawer(activePageId) {
+  const topbarBrand = document.querySelector('.topbar-brand');
+  if (!topbarBrand) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mobile-drawer-toggle';
+  btn.setAttribute('aria-label', 'Open navigation menu');
+  btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+  topbarBrand.prepend(btn);
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'mobile-drawer-backdrop';
+
+  const drawer = document.createElement('aside');
+  drawer.className = 'mobile-drawer';
+  drawer.setAttribute('aria-label', 'Mobile Navigation');
+  drawer.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="assets/logo/alone-fox-logo.svg" alt="ALONE FOX" width="32" height="32" style="border-radius:8px;" />
+        <strong style="font-size:15px;">ALONE FOX</strong>
+      </div>
+      <button type="button" id="btn-close-mobile-drawer" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    ${NAV_ITEMS.map(
+      (item) => `
+      <a href="${item.href}"
+         class="nav-item ${item.id === activePageId ? 'active' : ''}"
+         style="width:100%;justify-content:flex-start;padding:0 14px;"
+         aria-label="${item.label}">
+        ${item.icon}
+        <span class="nav-label" style="display:inline;opacity:1;">${item.label}</span>
+      </a>`
+    ).join('')}
+  `;
+
+  document.body.appendChild(backdrop);
+  document.body.appendChild(drawer);
+
+  const close = () => {
+    drawer.classList.remove('open');
+    backdrop.classList.remove('open');
+  };
+
+  btn.addEventListener('click', () => {
+    drawer.classList.add('open');
+    backdrop.classList.add('open');
+  });
+  backdrop.addEventListener('click', close);
+  drawer.querySelector('#btn-close-mobile-drawer')?.addEventListener('click', close);
+}
+
+function setupSmoothNavigation() {
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    if (link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:')) return;
+    if (document.body.classList.contains('reduced-motion')) return;
+
+    e.preventDefault();
+    document.body.classList.add('page-leaving');
+    setTimeout(() => {
+      window.location.href = href;
+    }, 150);
+  });
+}
+
+function ensureToastContainer() {
+  if (!document.getElementById('toast-container')) {
+    const el = document.createElement('div');
+    el.id = 'toast-container';
+    el.className = 'toast-container';
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+}
+
+function showToast(message, type = 'info') {
+  ensureToastContainer();
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('toast-hiding');
+    setTimeout(() => toast.remove(), 220);
+  }, 2600);
 }
 
 function escapeHtml(str) {
@@ -101,7 +224,7 @@ function animateCountUp(el, target) {
     el.textContent = String(end);
     return;
   }
-  const duration = 500;
+  const duration = 420;
   const start = performance.now();
   function tick(now) {
     const t = Math.min(1, (now - start) / duration);
@@ -114,6 +237,7 @@ function animateCountUp(el, target) {
 
 window.AloneFoxUI = {
   initShell,
+  showToast,
   escapeHtml,
   formatDate,
   animateCountUp,

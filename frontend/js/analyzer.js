@@ -131,12 +131,45 @@ async function submitAnalysis(mode) {
   const label = document.getElementById('btn-analyze-label');
   const retryBtn = document.getElementById('btn-retry-ai');
   const fallbackBtn = document.getElementById('btn-run-fallback');
+  const progressBox = document.getElementById('analysis-progress-box');
+  const progressBar = document.getElementById('analysis-progress-bar');
+  const progressPct = document.getElementById('analysis-progress-pct');
+  const progressText = document.getElementById('analysis-progress-text');
+
   btn.disabled = true;
   if (retryBtn) retryBtn.disabled = true;
   if (fallbackBtn) fallbackBtn.disabled = true;
   label.innerHTML = mode === 'fallback'
     ? '<span class="spinner"></span> Running Fallback Analysis...'
     : '<span class="spinner"></span> Analyzing Brief...';
+
+  let stepIdx = 0;
+  let stepTimer = null;
+  if (progressBox) {
+    progressBox.style.display = 'block';
+    const pcts = [25, 55, 78, 92];
+    const msgs = [
+      'Validating and preserving original client text...',
+      'Classifying Confirmed, Unclear, Missing & Conflicts...',
+      'Verifying phrase-level evidence spans...',
+      'Generating prioritized clarification questions...',
+    ];
+    const applyStep = (i) => {
+      progressBar.style.width = `${pcts[i]}%`;
+      progressPct.textContent = `${pcts[i]}%`;
+      progressText.textContent = msgs[i];
+      progressBox.querySelectorAll('.loader-step').forEach((el, idx) => {
+        el.classList.toggle('active', idx <= i);
+      });
+    };
+    applyStep(0);
+    stepTimer = setInterval(() => {
+      if (stepIdx < 3) {
+        stepIdx++;
+        applyStep(stepIdx);
+      }
+    }, 1100);
+  }
 
   try {
     const resp = await fetch('/api/analyze', {
@@ -171,11 +204,25 @@ async function submitAnalysis(mode) {
       return;
     }
 
+    if (progressBox) {
+      progressBar.style.width = '100%';
+      progressPct.textContent = '100%';
+      progressText.textContent = 'Analysis complete. Opening workspace...';
+    }
     window.AloneFoxStorage.logActivity('Analyzed Client Request', `${saved.project_name} (${data.mode_label || 'ALONE FOX'})`);
-    window.location.href = 'analysis.html';
+    document.body.classList.add('page-leaving');
+    setTimeout(() => {
+      window.location.href = 'analysis.html';
+    }, document.body.classList.contains('reduced-motion') ? 0 : 160);
   } catch (err) {
     showApiError(err.message || 'Network error while contacting ALONE FOX backend.');
   } finally {
+    if (stepTimer) clearInterval(stepTimer);
+    if (progressBox && document.getElementById('api-error-box').style.display !== 'none') {
+      progressBox.style.display = 'none';
+    } else if (progressBox && valBox.style.display !== 'none') {
+      progressBox.style.display = 'none';
+    }
     btn.disabled = false;
     if (retryBtn) retryBtn.disabled = false;
     if (fallbackBtn) fallbackBtn.disabled = false;
@@ -184,6 +231,8 @@ async function submitAnalysis(mode) {
 }
 
 function showApiError(message) {
+  const progressBox = document.getElementById('analysis-progress-box');
+  if (progressBox) progressBox.style.display = 'none';
   const box = document.getElementById('api-error-box');
   const msgEl = document.getElementById('api-error-message');
   msgEl.textContent = message;

@@ -42,6 +42,23 @@ document.addEventListener('DOMContentLoaded', () => {
     resumeBtn.style.display = 'none';
   }
 
+  const ambientBtn = document.getElementById('btn-toggle-ambient');
+  if (ambientBtn) {
+    const syncAmbientLabel = () => {
+      const paused = document.body.classList.contains('ambient-paused');
+      ambientBtn.textContent = paused ? 'Resume Motion' : 'Pause Motion';
+      ambientBtn.setAttribute('aria-pressed', String(paused));
+    };
+    syncAmbientLabel();
+    ambientBtn.addEventListener('click', () => {
+      const paused = document.body.classList.toggle('ambient-paused');
+      try {
+        localStorage.setItem('alone_fox_ambient_paused', String(paused));
+      } catch {}
+      syncAmbientLabel();
+    });
+  }
+
   renderRecentProjects(projects);
   renderRecentActivity(activities);
 });
@@ -52,8 +69,13 @@ function renderRecentProjects(projects) {
 
   if (projects.length === 0) {
     el.innerHTML = `
-      <div class="notice notice-info">
-        No saved brief reviews yet. Click <strong>Start New Brief Review</strong> to analyze your first client request.
+      <div style="text-align:center;padding:24px 12px;">
+        <div class="empty-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div class="notice notice-info" style="text-align:left;">
+          No saved brief reviews yet. Click <strong>Start New Brief Review</strong> to analyze your first client request.
+        </div>
       </div>
     `;
     return;
@@ -61,24 +83,34 @@ function renderRecentProjects(projects) {
 
   el.innerHTML = projects
     .slice(0, 4)
-    .map((p) => {
+    .map((p, idx) => {
       const a = p.analysis || {};
       const cCount = (a.confirmed || []).length;
       const uCount = (a.unclear || []).length;
       const mCount = (a.missing || []).length;
       const kCount = (a.conflicts || []).length;
+      const compScore = Number(a.completeness?.score ?? 0);
       return `
-        <div class="project-row">
-          <div>
+        <div class="project-row stagger-item" style="--stagger-index:${idx};">
+          <div style="flex:1;min-width:220px;">
             <div style="font-weight:700;font-size:15px;">${window.AloneFoxUI.escapeHtml(p.project_name)}</div>
             <div class="text-secondary" style="font-size:12px;margin-top:3px;">
               Updated ${window.AloneFoxUI.formatDate(p.updated_at)} &bull; ${window.AloneFoxUI.escapeHtml(a.mode_label || 'ALONE FOX Review')}
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
               <span class="badge badge-confirmed">${cCount} Confirmed</span>
               <span class="badge badge-unclear">${uCount} Unclear</span>
               <span class="badge badge-missing">${mCount} Missing</span>
               <span class="badge badge-conflict">${kCount} Conflicts</span>
+            </div>
+            <div style="margin-top:10px;max-width:320px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;" class="text-secondary">
+                <span>Indicative Completeness</span>
+                <span>${compScore}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" data-progress-width="${compScore}%"></div>
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -88,6 +120,12 @@ function renderRecentProjects(projects) {
       `;
     })
     .join('');
+
+  requestAnimationFrame(() => {
+    el.querySelectorAll('[data-progress-width]').forEach((bar) => {
+      bar.style.width = bar.getAttribute('data-progress-width');
+    });
+  });
 
   el.querySelectorAll('[data-open-id]').forEach((btn) => {
     btn.addEventListener('click', () => {

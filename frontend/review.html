@@ -67,6 +67,22 @@
                 <strong>ALONE FOX Analysis Disclosure:</strong> Client request text is analyzed by ALONE FOX's backend engine and kept immutable for evidence mapping. Projects are stored locally in your browser (Guest Mode).
               </div>
 
+              <div id="analysis-progress-box" class="analysis-loader" style="display:none;" aria-live="polite">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;">
+                  <span id="analysis-progress-text">Analyzing client brief...</span>
+                  <span id="analysis-progress-pct">25%</span>
+                </div>
+                <div class="progress-track" style="margin-top:8px;">
+                  <div id="analysis-progress-bar" class="progress-fill" style="width:25%;"></div>
+                </div>
+                <div class="loader-steps">
+                  <span class="loader-step active" data-step="0">1. Validating Brief</span>
+                  <span class="loader-step" data-step="1">2. Extracting Requirements</span>
+                  <span class="loader-step" data-step="2">3. Mapping Evidence</span>
+                  <span class="loader-step" data-step="3">4. Building Questions</span>
+                </div>
+              </div>
+
               <div id="validation-error-box" class="notice notice-error mb-16" style="display:none;" role="alert"></div>
 
               <div id="api-error-box" class="notice notice-error mb-16" style="display:none;" role="alert">
@@ -102,7 +118,8 @@
               <li><strong>13-Area Completeness:</strong> Transparent indicative heuristic coverage breakdown.</li>
             </ul>
             <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--dark-border);font-size:12.5px;color:var(--dark-muted);" id="engine-status-summary">
-              Checking ALONE FOX service status...
+              <div class="skeleton-line" style="width:85%;"></div>
+              <div class="skeleton-line" style="width:65%;margin-bottom:0;"></div>
             </div>
           </aside>
         </div>

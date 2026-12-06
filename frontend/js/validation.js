@@ -172,6 +172,10 @@ function renderActiveTab() {
   const container = document.getElementById('tab-panel-content');
   const a = currentProject.analysis;
 
+  container.classList.remove('tab-panel-animate');
+  void container.offsetWidth;
+  container.classList.add('tab-panel-animate');
+
   if (activeTab === 'confirmed') renderConfirmedList(container, a.confirmed || []);
   else if (activeTab === 'unclear') renderUnclearList(container, a.unclear || []);
   else if (activeTab === 'missing') renderMissingList(container, a.missing || []);
@@ -198,8 +202,8 @@ function renderConfirmedList(container, items) {
 
   container.innerHTML = items
     .map(
-      (r) => `
-      <article class="finding-card ${selectedFindingId === r.id ? 'selected' : ''} status-${esc(r.validation_status)}" data-card-id="${esc(r.id)}" data-list-key="confirmed">
+      (r, idx) => `
+      <article class="finding-card stagger-item ${selectedFindingId === r.id ? 'selected' : ''} status-${esc(r.validation_status)}" style="--stagger-index:${idx};" data-card-id="${esc(r.id)}" data-list-key="confirmed">
         <div class="finding-head">
           <div>
             <span class="finding-id">${esc(r.id)}</span>
@@ -234,8 +238,8 @@ function renderUnclearList(container, items) {
 
   container.innerHTML = items
     .map(
-      (u) => `
-      <article class="finding-card type-unclear ${selectedFindingId === u.id ? 'selected' : ''} status-${esc(u.validation_status)}" data-card-id="${esc(u.id)}" data-list-key="unclear">
+      (u, idx) => `
+      <article class="finding-card type-unclear stagger-item ${selectedFindingId === u.id ? 'selected' : ''} status-${esc(u.validation_status)}" style="--stagger-index:${idx};" data-card-id="${esc(u.id)}" data-list-key="unclear">
         <div class="finding-head">
           <div>
             <span class="finding-id">${esc(u.id)}</span>
@@ -270,8 +274,8 @@ function renderMissingList(container, items) {
 
   container.innerHTML = items
     .map(
-      (m) => `
-      <article class="finding-card type-missing ${selectedFindingId === m.id ? 'selected' : ''} status-${esc(m.validation_status)}" data-card-id="${esc(m.id)}" data-list-key="missing">
+      (m, idx) => `
+      <article class="finding-card type-missing stagger-item ${selectedFindingId === m.id ? 'selected' : ''} status-${esc(m.validation_status)}" style="--stagger-index:${idx};" data-card-id="${esc(m.id)}" data-list-key="missing">
         <div class="finding-head">
           <div>
             <span class="finding-id">${esc(m.id)}</span>
@@ -306,8 +310,8 @@ function renderConflictsList(container, items) {
 
   container.innerHTML = items
     .map(
-      (c) => `
-      <article class="finding-card type-conflict ${selectedFindingId === c.id ? 'selected' : ''} status-${esc(c.validation_status)}" data-card-id="${esc(c.id)}" data-list-key="conflicts">
+      (c, idx) => `
+      <article class="finding-card type-conflict stagger-item ${selectedFindingId === c.id ? 'selected' : ''} status-${esc(c.validation_status)}" style="--stagger-index:${idx};" data-card-id="${esc(c.id)}" data-list-key="conflicts">
         <div class="finding-head">
           <div>
             <span class="finding-id">${esc(c.id)}</span>
@@ -355,8 +359,8 @@ function renderQuestionsPanel(container, questions) {
 
   const rows = questions
     .map(
-      (q) => `
-      <div class="finding-card" style="cursor:default;">
+      (q, idx) => `
+      <div class="finding-card stagger-item" style="cursor:default;--stagger-index:${idx};">
         <div class="finding-head">
           <div>
             <span class="finding-id">${esc(q.id)}</span>
@@ -394,28 +398,48 @@ function renderCompletenessPanel(container, comp) {
   const completed = comp.completed_areas || [];
   const unclear = comp.unclear_areas || [];
   const missing = comp.missing_areas || [];
+  const total = Math.max(1, Number(comp.total_areas || 13));
+  const score = Number(comp.score ?? 0);
+  const cPct = Math.round((completed.length / total) * 100);
+  const uPct = Math.round((unclear.length / total) * 100);
+  const mPct = Math.round((missing.length / total) * 100);
 
   container.innerHTML = `
     <div class="notice notice-warn mb-16">
-      <strong>${esc(comp.label || 'Indicative Heuristic Score')}: ${esc(comp.score ?? 0)}%</strong>
-      <div style="font-size:12.5px;margin-top:4px;">${esc(comp.indicator || '')} — Formula: <code>${esc(comp.method || '')}</code></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <strong>${esc(comp.label || 'Indicative Heuristic Score')}: ${score}%</strong>
+        <span>${completed.length} / ${total} Completed</span>
+      </div>
+      <div class="progress-track" style="margin:10px 0 8px;">
+        <div class="progress-fill" data-progress-width="${score}%"></div>
+      </div>
+      <div style="font-size:12.5px;">${esc(comp.indicator || '')} — Formula: <code>${esc(comp.method || '')}</code></div>
     </div>
 
     <div class="grid-3">
-      <div class="card-secondary" style="padding:16px;">
-        <h3 class="text-confirmed" style="font-size:14px;margin-bottom:10px;">Completed (${completed.length})</h3>
+      <div class="card-secondary stagger-item" style="padding:16px;--stagger-index:0;">
+        <h3 class="text-confirmed" style="font-size:14px;margin-bottom:8px;">Completed (${completed.length})</h3>
+        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill success" data-progress-width="${cPct}%"></div></div>
         ${completed.length ? completed.map((x) => `<div style="font-size:13px;padding:4px 0;">&check; ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
-      <div class="card-secondary" style="padding:16px;">
-        <h3 class="text-unclear" style="font-size:14px;margin-bottom:10px;">Unclear (${unclear.length})</h3>
+      <div class="card-secondary stagger-item" style="padding:16px;--stagger-index:1;">
+        <h3 class="text-unclear" style="font-size:14px;margin-bottom:8px;">Unclear (${unclear.length})</h3>
+        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill warning" data-progress-width="${uPct}%"></div></div>
         ${unclear.length ? unclear.map((x) => `<div style="font-size:13px;padding:4px 0;">? ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
-      <div class="card-secondary" style="padding:16px;">
-        <h3 class="text-missing" style="font-size:14px;margin-bottom:10px;">Missing (${missing.length})</h3>
+      <div class="card-secondary stagger-item" style="padding:16px;--stagger-index:2;">
+        <h3 class="text-missing" style="font-size:14px;margin-bottom:8px;">Missing (${missing.length})</h3>
+        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill missing" data-progress-width="${mPct}%"></div></div>
         ${missing.length ? missing.map((x) => `<div style="font-size:13px;padding:4px 0;">&times; ${esc(x)}</div>`).join('') : '<div class="text-muted" style="font-size:13px;">None</div>'}
       </div>
     </div>
   `;
+
+  requestAnimationFrame(() => {
+    container.querySelectorAll('[data-progress-width]').forEach((bar) => {
+      bar.style.width = bar.getAttribute('data-progress-width');
+    });
+  });
 }
 
 function bindCardEvents(container, listKey) {
@@ -453,11 +477,18 @@ function bindCardEvents(container, listKey) {
 
       if (action === 'confirm') {
         item.validation_status = 'confirmed';
-        persistProject('Confirmed Finding');
+        if (persistProject('Confirmed Finding')) {
+          window.AloneFoxUI.showToast(`Confirmed ${item.id}`, 'success');
+        }
         renderActiveTab();
       } else if (action === 'reject') {
         item.validation_status = item.validation_status === 'rejected' ? 'pending' : 'rejected';
-        persistProject(item.validation_status === 'rejected' ? 'Rejected Finding' : 'Restored Finding');
+        if (persistProject(item.validation_status === 'rejected' ? 'Rejected Finding' : 'Restored Finding')) {
+          window.AloneFoxUI.showToast(
+            item.validation_status === 'rejected' ? `Rejected ${item.id}` : `Restored ${item.id}`,
+            item.validation_status === 'rejected' ? 'warn' : 'info'
+          );
+        }
         renderActiveTab();
       } else if (action === 'edit') {
         openEditModal(list, item);

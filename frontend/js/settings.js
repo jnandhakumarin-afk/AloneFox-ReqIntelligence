@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     msg.className = 'notice notice-ok mt-16';
     msg.textContent = 'Preferences updated.';
     msg.style.display = 'block';
+    window.AloneFoxUI.showToast('Preferences saved.', 'success');
     setTimeout(() => (msg.style.display = 'none'), 2000);
   });
 
@@ -30,11 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (confirm('Clear all locally saved projects and activity history? This cannot be undone.')) {
       const cleared = window.AloneFoxStorage.clearAllLocalData();
       if (!cleared) {
-        alert('Unable to clear browser LocalStorage.');
+        window.AloneFoxUI.showToast('Unable to clear browser LocalStorage.', 'error');
         return;
       }
       updateStorageSummary();
-      alert('Local browser project data cleared.');
+      window.AloneFoxUI.showToast('Local browser project data cleared.', 'success');
     }
   });
 

@@ -72,7 +72,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function generateBriefFromBackend() {
   const banner = document.getElementById('brief-status-banner');
+  const container = document.getElementById('brief-sections-container');
+  banner.className = 'notice notice-info mb-16';
   banner.textContent = 'Generating structured 15-section brief from latest human-reviewed findings...';
+  container.innerHTML = `
+    <div class="card mb-16">
+      <div class="skeleton-line" style="width:45%;"></div>
+      <div class="skeleton-line" style="width:92%;"></div>
+      <div class="skeleton-line" style="width:76%;margin-bottom:0;"></div>
+    </div>
+  `;
 
   const resp = await fetch('/api/brief/generate', {
     method: 'POST',
@@ -82,6 +91,8 @@ async function generateBriefFromBackend() {
   if (!resp.ok) {
     banner.className = 'notice notice-error mb-16';
     banner.textContent = 'Failed to generate brief from backend.';
+    container.innerHTML = '';
+    window.AloneFoxUI.showToast('Failed to generate brief.', 'error');
     return;
   }
   const brief = await resp.json();
@@ -93,6 +104,7 @@ async function generateBriefFromBackend() {
   } else {
     activeProject = saved;
     window.AloneFoxStorage.logActivity('Generated Project Brief', activeProject.project_name);
+    window.AloneFoxUI.showToast('Project brief synced with latest review.', 'success');
   }
   renderBriefSections();
 }
@@ -108,7 +120,7 @@ function renderBriefSections() {
   container.innerHTML = (brief.sections || [])
     .map(
       (sec, idx) => `
-      <section class="card mb-16 reveal">
+      <section class="card mb-16 stagger-item" style="--stagger-index:${idx};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
           <h2 style="font-size:16px;">${esc(sec.title)}</h2>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -202,4 +214,5 @@ function showToast(msg, isError = false) {
   const banner = document.getElementById('brief-status-banner');
   banner.className = `notice ${isError ? 'notice-error' : 'notice-ok'} mb-16`;
   banner.textContent = msg;
+  window.AloneFoxUI.showToast(msg, isError ? 'error' : 'success');
 }
